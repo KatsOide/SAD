@@ -224,12 +224,12 @@ c      endif
       if(ios > 0)then
         ios=0
         call tfclose(lfnp,lfnb)
-        if(lfnp .lt. lfnb)then
+        if(lfnp < lfnb)then
           go to 9000
         endif
         lfnm=6
 c        lfnm=merge(lfno,merge(0,lfno,igetgl('$LOG$') == 0),lfni /= 5)
-      elseif(ios .lt. 0)then
+      elseif(ios < 0)then
         ios=0
       endif
       call getwrd(word)
@@ -313,7 +313,7 @@ c        lfnm=merge(lfno,merge(0,lfno,igetgl('$LOG$') == 0),lfni /= 5)
         go to 12
       endif
       call tffile(word,lfnb,init,exist)
-      if(lfnp .lt. lfnb)then
+      if(lfnp < lfnb)then
         go to 9000
       endif
       if(init)then
@@ -1046,7 +1046,7 @@ c          ilist(2,iwakepold+6)=int(ifsize)
       endif
  7000 call tfgetv(word,nextt,exist)
       if(.not. exist)then
-        if(itt .ge. 0)then
+        if(itt >= 0)then
           call cssetp(nextt)
           call tfprintout(16.d0,irtc)
           go to 10
@@ -1127,7 +1127,7 @@ c          ilist(2,iwakepold+6)=int(ifsize)
       if(tffsinitialcond(err))then
         inicond=.true.
         nfam=nfr
-        nfam1=merge(1-nfam,-nfam,iuid(-nfam) .lt. 0)
+        nfam1=merge(1-nfam,-nfam,iuid(-nfam) < 0)
         uini(mfitddp,0)=0.d0
 c        do i=nfam1,nfr
           kfam(nfam1:nfr)=0
@@ -1150,7 +1150,7 @@ c        enddo
           call termes('?No momentum bandwidth.',' ')
           go to 8810
         endif
-        if(nfr .lt. 0)then
+        if(nfr < 0)then
           nfr=0
         endif
         call tfgetdp(dpmax,'tffsa',symdp)
@@ -1284,7 +1284,7 @@ c      call tfshow(cellstab,df,mfpnt,mfpnt1,kffs,irtcffs,lfnb > 1,lfno)
       if(nonl)then
         do i=2,nlat-1
           id=idtypec(i)
-          if(id .ge. icSEXT .and. id <= icDODECA
+          if(id >= icSEXT .and. id <= icDODECA
      $         .or. id == icMULT .or. id == icSOL)then
             itwissp(i)=1
             itwissp(i+1)=1
@@ -1323,7 +1323,7 @@ c      call tfshow(cellstab,df,mfpnt,mfpnt1,kffs,irtcffs,lfnb > 1,lfno)
           itwissp(flv%ifitp(j))=1
           if(flv%ifitp1(j) /= flv%ifitp(j))then
             itwissp(flv%ifitp1(j))=1
-            if(flv%mfitp(j) .lt. 0 .and. flv%kfit(j) <= mfit
+            if(flv%mfitp(j) < 0 .and. flv%kfit(j) <= mfit
      $           .and. flv%kfit(j) /= mfitnx
      $           .and. flv%kfit(j) /= mfitny)then
               do i=min(flv%ifitp(j),flv%ifitp1(j)),
@@ -1587,7 +1587,7 @@ c      endif
             ie=int(kle%rbody(j))
             call tfkeya(ie,key,ik)
 c            write(*,*)'setupcouple ',j,ik,key(1:10)
-            if(ik .lt. 0)then
+            if(ik < 0)then
               do k=1,nlat-1
                 if(ilist(k,ifele1) == -ie)then
                   iet=kele2(k)

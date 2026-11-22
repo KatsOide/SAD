@@ -1191,8 +1191,7 @@ c     $       '"Real or List of Reals"')
       return
       end
 
-      recursive function tfeintf(fun,cfun,k,cmpl,rmin,rmax,ir)
-     $     result(kx)
+      recursive function tfeintf(fun,cfun,k,cmpl,rmin,rmax,irtc) result(kx)
       use tfstk
       use cfunc
 c      use tmacro
@@ -1200,13 +1199,15 @@ c      use tmacro
       type (sad_descriptor) k,kx
       type (sad_dlist), pointer ::klx,kl
       type (sad_rlist), pointer ::klr
-      integer*4 ir,i,m,isp0
-      real*8 fun,rmin,rmax
+      integer*4 ,intent(out):: irtc
+      integer*4 i,m,isp0
+      real*8 fun
+      real*8 ,intent(in):: rmin,rmax
       complex*16 cfun,cv
       real*8 v
-      logical*4 cmpl
+      logical*4 ,intent(in):: cmpl
       external fun,cfun
-      ir=0
+      irtc=0
       kx%k=ktfoper+mtfnull
       if(ktfrealq(k,v))then
         if(v < rmin .or. v > rmax)then
@@ -1223,7 +1224,7 @@ c      use tmacro
         else
           icrtc=0
           kx=dfromr(dble(cfun(cv)))
-          ir=icrtc
+          irtc=icrtc
         endif
       elseif(ktflistq(k,kl))then
         if(kl%head%k == ktfoper+mtflist)then
@@ -1273,15 +1274,14 @@ c!$OMP END PARALLEL DO
                   rtastk(isp)=dble(cfun(cv))
                 endif
               elseif(tflistq(kl%dbody(i)))then
-                dtastk(isp)=tfeintf(fun,cfun,kl%dbody(i),
-     $               cmpl,rmin,rmax,ir)
-                if(ir /= 0.d0)then
+                dtastk(isp)=tfeintf(fun,cfun,kl%dbody(i),cmpl,rmin,rmax,irtc)
+                if(irtc /= 0.d0)then
                   isp=isp0
                   return
                 endif
               else
                 isp=isp0
-                ir=-1
+                irtc=-1
                 return
               endif
             enddo
@@ -1289,10 +1289,10 @@ c!$OMP END PARALLEL DO
             isp=isp0
           endif
         else
-          ir=-1
+          irtc=-1
         endif
       else
-        ir=-1
+        irtc=-1
       endif
       return
       end

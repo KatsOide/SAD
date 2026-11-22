@@ -1,4 +1,4 @@
-(* CSR.n 2/11/2013 *)
+(* CSR.n 10/21/2022 *)
 
 SetAttributes[{PipePlot},Constant];
 
@@ -474,7 +474,7 @@ CSR=Class[{},{},
     ZLi=Spline[zlilist]];
 
   ReadWake[f_,fact_:1]:=Block[{V=1,pC=1e-12,C=1,nC=1e-9},
-    Module[{fn=OpenRead[f],d,zc,n,dz1,pos,wl,zl,zx,zr,zi,n1,sigzc,unit,s,opt,fs,c,k,zunit},
+    Module[{fn=OpenRead[f],d,d1,zc,n,dz1,pos,wl,zl,zx,zr,zi,n1,sigzc,unit,s,opt,fs,c,k,zunit},
       While[Head[unit]<=>Real,
         s=ReadString[fn];
         k=0;
@@ -495,29 +495,29 @@ CSR=Class[{},{},
                 "V/nC",1e9,
                 "V/C",1,
                 _Real,unit];
-            ],];
-        StandardForm[$FORM="S10.4";
-          Print[{s,k,Head[opt],unit,zunit}]];
-        Close[fs]]
-      ];
-    unit=fact*1e-12*unit;
-    d00=d=Sort[Table[{z,w}=Read[fn,{Real,Real},WordSeparators->" ,"];
-      If[z===EndOfFile,Close[fn];Break[]];
-      {(z-zc)*zunit,w*unit},{Infinity}]];
-    dz1=(d[[-1,1]]-d[[1,1]])/(Length[d]-1);
-    n1=Floor[zspan/dz1];
-!    Print[{Dimensions[d],dz1,n1}];
-    If[Mod[n1+Length[d],2],n1++];
-    d=Join[Thread[{Range[-n1,-1]*dz1+d[[1,1]],Table[0,{n1}]}],d];
-    pos=Position[d,_?((#[[1]]>=-dz1/2)&),1,1][[1,1]];
-    wl=Reverse[RotateLeft[d[[,2]],pos-1]];
-    n=Length[wl];
-    zl=InverseFourier[wl]*Sqrt[n]*dz1;
-    zx=Range[-n/2,n/2-1]*2*Pi/dz1/n;
-    zr=Thread[{zx,RotateRight[Re[zl],n/2]}];
-    zi=Thread[{zx,RotateRight[Im[zl],n/2]}];
-    ZLr=Spline[zr];
-    ZLi=Spline[zi]]];
+              ],];
+          StandardForm[$FORM="S10.4";
+            Print[{s,k,Head[opt],unit,zunit}]];
+          Close[fs]]
+        ];
+      unit=fact*1e-12*unit;
+      d=Sort[Table[{z,w}=Read[fn,{Real,Real},WordSeparators->" ,"];
+        If[z===EndOfFile,Close[fn];Break[]];
+        {(z-zc)*zunit,w*unit},{Infinity}]];
+      dz1=(d[[-1,1]]-d[[1,1]])/(Length[d]-1);
+      n1=Floor[zspan/dz1];
+      If[Mod[n1+Length[d],2],n1++];
+      d=Join[Thread[{Range[-n1,-1]*dz1+d[[1,1]],Table[0,{n1}]}],d];
+      pos=Position[d,_?((#[[1]]>=-dz1/2)&),1,1][[1,1]];
+      wl=Reverse[RotateLeft[d[[,2]],pos-1]];
+      n=Length[wl];
+      d1=InverseFourier[wl];
+      zl=d1*Sqrt[n]*dz1;
+      zx=Range[-n/2,n/2-1]*2*Pi/dz1/n;
+      zr=Thread[{zx,RotateRight[Re[zl],n/2]}];
+      zi=Thread[{zx,RotateRight[Im[zl],n/2]}];
+      ZLr=Spline[zr];
+      ZLi=Spline[zi]]];
 
   WriteZL[file_,opt___]:=Module[{f=OpenWrite[file]},
     Write[f,Override[{opt,"BunchLength"->sigz,"ZL"->{ZLr,ZLi}}]];
@@ -1054,35 +1054,100 @@ CSRStability=Class[{CSR},{},
         {10}];
       Return[{RhoStat[rho][[-1]]/sigz,f1}]]];
 
-  OYScan[aw_,n_,nj_,nphi_]:=Module[{l,gz,gdp,label,r,fini=1.01,ax},
+  OYScan[aw_,n_,nj_,nphi_,opt___]:=Module[{l,gz,gdp,label,r,fini=1.01,ax,ax0},
+    ax0=NominalCharge/.{opt}/.{NominalCharge->aw/ElectronCharge*MOMENTUM/1e10*1e-12};
+    Print["NC: ",ax0/1e10];
     l=Parallelize[(
       r=GuessOYStability1[ax=aw/n*(#-1),nj,nphi];
       Prepend[r,ax*MOMENTUM*1e-12/ElectronCharge/1e10])&,n+1,256,npara];
     label=OYLabel[nj,nphi];
-    gz=ListPlot[l[[,{1,2}]],DisplayFunction->Identity,
+    gz=ListPlot[{l[[,{1,2}]],l[[,{1,3}]]},DisplayFunction->Identity,
       GridLines->{Automatic,Automatic},
-      PlotJoined->True,Thickness->2,PlotColor->"dark slate blue"];
-    gdp=ListPlot[l[[,{1,3}]],DisplayFunction->Identity,
-      PlotJoined->True,Thickness->2,PlotColor->"tomato",Dashing->{0.3,0.05}];
-    Show[gz,gdp,FrameLabel->{"Particles / bunch (10`u10`n)",
-      "`fs`n`dz`n / `fs`n`dz0`n,    `fs`dd`n / `fs`dd`n`d0`n",label}];
+      PlotJoined->True,Thickness->2,
+      Legend->{"\\@$\\sigma_z/\\sigma_{z0}$","\\@\\sigma_\\delta/\\sigma_{\\delta0}$"},
+      Epilog->Line[{{ax0,0.95},{ax0,Max[{l[[,2]],l[[,3]]}]}},
+        PlotColor->"forest green",Dashing->{0.4,0.2},Thickness->2],
+      opt];
+    Show[gz,FrameLabel->{"\\@Particles / bunch ($10^{10}$)",
+      "\\@$\\sigma_z/\\sigma_{z0},\\ \\sigma_\\delta/\\sigma_{\\delta0}$",label},
+      FrameFontScale->{1,1,0.8}];
     Update[];
     l];
 
-  OYLabel[nj_,nphi_]:=
+  OYLabel[nj_,nphi_,pipe_:False]:=
     StandardForm[$FORM="C10.5";
-      "Pipe height = "//PipeHeight*1000//" mm,  "//
-        "Pipe width = "//PipeWidth*1000//" mm,\n"//
-        "`fs`dd0`n = "//sige*100//"%,  "//
-          "`fs`n`dz0`n = "//BunchLength*1000//" mm,\n"//
-          "R56 = "//r56//" m, "//
-            "R65 = "//r65//" /m, \n"//
-              "Damping / turn = "//damp//",\n"//
-                "J Meshes = "//nj//",  "//
-                "Phi modes  = "//nphi//",  Z Meshes = "//nr];
-
+      "\\@\\centering"//If[pipe," Pipe height = "//PipeHeight*1000//"\\,mm, "//
+        "Pipe width = "//PipeWidth*1000//"\\,mm,\\\\","",""]//
+        "$\\sigma_{\\delta0}=$"//sige*100//"\\,\\%, "//
+          "$\\sigma_{z0}=$"//BunchLength*1000//"\\,mm, "//
+          "$R_{56}=$"//r56//"\\,m, "//
+            "$R_{65}=$"//r65//"\\,/m, \\\\"//
+              "Damping/turn=$"//damp//"$, "//
+                "$J$ meshes = "//nj//",  "//
+                "$\\phi$ modes  = "//nphi//", $Z$ meshes = "//nr];
 
   ];
 
 CSR::nohaissin="No Haissinski solution found";
 CSR::irreg="Irregular Phase Space";
+
+Convpym=Class[{},{},{ddir,ls,time,sum,eachw,use,allw,lsx,
+  defunit={1e3*SpeedOfLight,1e-12},
+  wbl=0.0004,
+  def={PlotRange->{{-5,20},Automatic}}},
+
+  Constructor[d_]:=Module[{f},
+    SetDirectory[d];
+    ddir=d;
+    f=OpenRead["!ls *.npy"];
+    ls=Table[c=Read[f,Word];
+      Print[c];
+      If[c===EndOfFile,Close[f];Break[]];
+      If[~FileQ[c],
+        Continue[]];
+      s=StringPosition[c,"."];
+      If[s==={},Continue[]];
+      c[1,s[[-1,1]]-1],
+      {Infinity}];
+    Convall[];
+    time=cp@Readcsv1["time"];
+    lsx=Complement[ls,{"total","time"}];
+    ];
+
+  Convall[]:=Module[{},
+    If[~FileQ[#//".csv"],
+      Print[#];
+      System["../npy2csv.py "//#]]&/@ls];
+
+  Readcsv1[c_]:=Module[{f=OpenRead[c//".csv"],v},
+    Table[
+      v=Read[f];
+      If[v===EndOfFile,Close[f];Break[]];
+      v,
+      {Infinity}]];
+
+  AddAll[except_:{}]:=Module[{},
+    use=Complement[ls,except];
+    allw=(eachw[#]=Readcsv1[#])&/@lsx;
+    sum=Plus@@allw];
+
+  WriteWL[wf_]:=Module[{f=OpenWrite[wf],d=Thread[{time*SpeedOfLight,sum*defunit[[2]]}]},
+    Write[f,"{CenterOfBunch->0,WakeBunchLength->",wbl,",Unit->\"V/pC\"}"];
+    Write[f,#,"  ",#2]&@@[d,{1}];
+    Close[f]];
+
+  PlotSum[opt___]:=(ListPlot[Thread[defunit*{time,sum}],
+    FrameLabel->{"\\@$z$\\,(mm)","\\@$W_L$\\,(V/pC)","\\@"//ddir},
+    Null@@Join[{opt},def]];
+    Update[]);
+
+  PlotAll[opt___]:=(ListPlot[
+    Thread/@(defunit*{time,#}&/@Prepend[eachw/@lsx,sum]),
+    Legend->Prepend[lsx,"Total"],
+    FrameLabel->{"\\@$z$\\,(mm)","\\@$W_L$\\,(V/pC)","\\@"//ddir},
+    Null@@Join[{opt},def]];
+    Update[]);
+
+  ];
+
+SetAttributes[{CSR,CSRStability,Convpym},Constant];

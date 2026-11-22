@@ -31,68 +31,48 @@ THIS SOFTWARE.
 
 #include "gdtoaimp.h"
 
- Bigint *
-#ifdef KR_headers
-sum(a, b) Bigint *a; Bigint *b;
-#else
-sum(Bigint *a, Bigint *b)
-#endif
+Bigint *sum(Bigint *a, Bigint *b MTd)
 {
 	Bigint *c;
-	ULong carry, *xc, *xa, *xb, *xe, y;
-#ifdef Pack_32
-	ULong z;
-#endif
+	uint32_t carry, *xc, *xa, *xb, *xe, y;
+	uint32_t z;
 
 	if (a->wds < b->wds) {
-		c = b; b = a; a = c;
-		}
-	c = Balloc(a->k);
+		c = b;
+		b = a;
+		a = c;
+	}
+	c = Balloc(a->k MTa);
 	c->wds = a->wds;
 	carry = 0;
 	xa = a->x;
 	xb = b->x;
 	xc = c->x;
 	xe = xc + b->wds;
-#ifdef Pack_32
 	do {
 		y = (*xa & 0xffff) + (*xb & 0xffff) + carry;
 		carry = (y & 0x10000) >> 16;
 		z = (*xa++ >> 16) + (*xb++ >> 16) + carry;
 		carry = (z & 0x10000) >> 16;
 		Storeinc(xc, z, y);
-		}
-		while(xc < xe);
+	}
+	while (xc < xe);
 	xe += a->wds - b->wds;
-	while(xc < xe) {
+	while (xc < xe) {
 		y = (*xa & 0xffff) + carry;
 		carry = (y & 0x10000) >> 16;
 		z = (*xa++ >> 16) + carry;
 		carry = (z & 0x10000) >> 16;
 		Storeinc(xc, z, y);
-		}
-#else
-	do {
-		y = *xa++ + *xb++ + carry;
-		carry = (y & 0x10000) >> 16;
-		*xc++ = y & 0xffff;
-		}
-		while(xc < xe);
-	xe += a->wds - b->wds;
-	while(xc < xe) {
-		y = *xa++ + carry;
-		carry = (y & 0x10000) >> 16;
-		*xc++ = y & 0xffff;
-		}
-#endif
+	}
 	if (carry) {
 		if (c->wds == c->maxwds) {
-			b = Balloc(c->k + 1);
+			b = Balloc(c->k + 1 MTa);
 			Bcopy(b, c);
-			Bfree(c);
+			Bfree(c MTa);
 			c = b;
-			}
-		c->x[c->wds++] = 1;
 		}
-	return c;
+		c->x[c->wds++] = 1;
 	}
+	return c;
+}

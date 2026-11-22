@@ -83,29 +83,26 @@ THIS SOFTWARE.
  *	significant byte has the lowest address.
  * #define IEEE_MC68k for IEEE-arithmetic machines where the most
  *	significant byte has the lowest address.
- * #define Long int on machines with 32-bit ints and 64-bit longs.
+ * #define int32_t int on machines with 32-bit ints and 64-bit longs.
  * #define Sudden_Underflow for IEEE-format machines without gradual
  *	underflow (i.e., that flush to zero on underflow).
  * #define IBM for IBM mainframe-style floating-point arithmetic.
  * #define VAX for VAX-style floating-point arithmetic (D_floating).
  * #define No_leftright to omit left-right logic in fast floating-point
- *	computation of dtoa.
+ *	computation of dtoa and gdtoa.  This will cause modes 4 and 5 to be
+ *	treated the same as modes 2 and 3 for some inputs.
  * #define Check_FLT_ROUNDS if FLT_ROUNDS can assume the values 2 or 3.
  * #define RND_PRODQUOT to use rnd_prod and rnd_quot (assembly routines
  *	that use extended-precision instructions to compute rounded
  *	products and quotients) with IBM.
- * #define ROUND_BIASED for IEEE-format with biased rounding.
+ * #define ROUND_BIASED for IEEE-format with biased rounding and arithmetic
+ *	that rounds toward +Infinity.
+ * #define ROUND_BIASED_without_Round_Up for IEEE-format with biased
+ *	rounding when the underlying floating-point arithmetic uses
+ *	unbiased rounding.  This prevent using ordinary floating-point
+ *	arithmetic when the result could be computed with one rounding error.
  * #define Inaccurate_Divide for IEEE-format with correctly rounded
  *	products but inaccurate quotients, e.g., for Intel i860.
- * #define NO_LONG_LONG on machines that do not have a "long long"
- *	integer type (of >= 64 bits).  On such machines, you can
- *	#define Just_16 to store 16 bits per 32-bit Long when doing
- *	high-precision integer arithmetic.  Whether this speeds things
- *	up or slows things down depends on the machine and the number
- *	being converted.  If long long is available and the name is
- *	something other than "long long", #define Llong to be the name,
- *	and if "unsigned Llong" does not work as an unsigned version of
- *	Llong, #define #ULLong to be the corresponding unsigned type.
  * #define KR_headers for old-style C function headers.
  * #define Bad_float_h if your system lacks a float.h or if it does not
  *	define some or all of DBL_DIG, DBL_MAX_10_EXP, DBL_MAX_EXP,
@@ -113,7 +110,12 @@ THIS SOFTWARE.
  * #define MALLOC your_malloc, where your_malloc(n) acts like malloc(n)
  *	if memory is available and otherwise does something you deem
  *	appropriate.  If MALLOC is undefined, malloc will be invoked
- *	directly -- and assumed always to succeed.
+ *	directly -- and assumed always to succeed.  Similarly, if you
+ *	want something other than the system's free() to be called to
+ *	recycle memory acquired from MALLOC, #define FREE to be the
+ *	name of the alternate routine.  (FREE or free is only called in
+ *	pathological cases, e.g., in a gdtoa call after a gdtoa return in
+ *	mode 3 with thousands of digits requested.)
  * #define Omit_Private_Memory to omit logic (added Jan. 1998) for making
  *	memory allocations from a private pool of memory when possible.
  *	When used, the private pool is PRIVATE_MEM bytes long:  2304 bytes,
@@ -151,6 +153,25 @@ THIS SOFTWARE.
  *	probability of wasting memory, but would otherwise be harmless.)
  *	You must also invoke freedtoa(s) to free the value s returned by
  *	dtoa.  You may do so whether or not MULTIPLE_THREADS is #defined.
+
+ *	When MULTIPLE_THREADS is #defined, source file misc.c provides
+ *		void set_max_gdtoa_threads(unsigned int n);
+ *	and expects
+ *		unsigned int dtoa_get_threadno(void);
+ *	to be available (possibly provided by
+ *		#define dtoa_get_threadno omp_get_thread_num
+ *	if OpenMP is in use or by
+ *		#define dtoa_get_threadno pthread_self
+ *	if Pthreads is in use), to return the current thread number.
+ *	If set_max_dtoa_threads(n) was called and the current thread
+ *	number is k with k < n, then calls on ACQUIRE_DTOA_LOCK(...) and
+ *	FREE_DTOA_LOCK(...) are avoided; instead each thread with thread
+ *	number < n has a separate copy of relevant data structures.
+ *	After set_max_dtoa_threads(n), a call set_max_dtoa_threads(m)
+ *	with m <= n has has no effect, but a call with m > n is honored.
+ *	Such a call invokes REALLOC (assumed to be "realloc" if REALLOC
+ *	is not #defined) to extend the size of the relevant array.
+
  * #define IMPRECISE_INEXACT if you do not care about the setting of
  *	the STRTOG_Inexact bits in the special case of doing IEEE double
  *	precision conversions (which could also be done by the strtod in
@@ -162,11 +183,6 @@ THIS SOFTWARE.
  * #define NO_STRING_H to use private versions of memcpy.
  *	On some K&R systems, it may also be necessary to
  *	#define DECLARE_SIZE_T in this case.
- * #define YES_ALIAS to permit aliasing certain double values with
- *	arrays of ULongs.  This leads to slightly better code with
- *	some compilers and was always used prior to 19990916, but it
- *	is not strictly legal and can cause trouble with aggressively
- *	optimizing compilers (e.g., gcc 2.95.1 under -O2).
  * #define USE_LOCALE to use the current locale's decimal_point value.
  */
 
@@ -186,16 +202,16 @@ THIS SOFTWARE.
 #include "stdlib.h"
 #include "string.h"
 
-#ifdef KR_headers
-#define Char char
-#else
-#define Char void
-#endif
-
 #ifdef MALLOC
-extern Char *MALLOC ANSI((size_t));
+extern void *MALLOC(size_t);
 #else
 #define MALLOC malloc
+#endif
+
+#ifdef REALLOC
+extern void *REALLOC(void *, size_t);
+#else
+#define REALLOC realloc
 #endif
 
 #undef IEEE_Arith
@@ -210,51 +226,22 @@ extern Char *MALLOC ANSI((size_t));
 #include "errno.h"
 #ifdef Bad_float_h
 
-#ifdef IEEE_Arith
 #define DBL_DIG 15
 #define DBL_MAX_10_EXP 308
 #define DBL_MAX_EXP 1024
 #define FLT_RADIX 2
 #define DBL_MAX 1.7976931348623157e+308
-#endif
-
-#ifdef IBM
-#define DBL_DIG 16
-#define DBL_MAX_10_EXP 75
-#define DBL_MAX_EXP 63
-#define FLT_RADIX 16
-#define DBL_MAX 7.2370055773322621e+75
-#endif
-
-#ifdef VAX
-#define DBL_DIG 16
-#define DBL_MAX_10_EXP 38
-#define DBL_MAX_EXP 127
-#define FLT_RADIX 2
-#define DBL_MAX 1.7014118346046923e+38
-#define n_bigtens 2
-#endif
 
 #ifndef LONG_MAX
 #define LONG_MAX 2147483647
 #endif
 
-#else /* ifndef Bad_float_h */
+#else				/* ifndef Bad_float_h */
 #include "float.h"
-#endif /* Bad_float_h */
+#endif				/* Bad_float_h */
 
-#ifdef IEEE_Arith
 #define Scale_Bit 0x10
 #define n_bigtens 5
-#endif
-
-#ifdef IBM
-#define n_bigtens 3
-#endif
-
-#ifdef VAX
-#define n_bigtens 2
-#endif
 
 #ifndef __MATH_H__
 #include "math.h"
@@ -265,30 +252,21 @@ extern "C" {
 #endif
 
 #if defined(IEEE_8087) + defined(IEEE_MC68k) + defined(VAX) + defined(IBM) != 1
-Exactly one of IEEE_8087, IEEE_MC68k, VAX, or IBM should be defined.
+	Exactly one of IEEE_8087, IEEE_MC68k, VAX, or IBM should be defined.
 #endif
+	     typedef union {
+		double d;
+		uint32_t L[2];
+	} U;
 
-typedef union { double d; ULong L[2]; } U;
-
-#ifdef YES_ALIAS
-#define dval(x) x
 #ifdef IEEE_8087
-#define word0(x) ((ULong *)&x)[1]
-#define word1(x) ((ULong *)&x)[0]
+#define word0(x) (x)->L[1]
+#define word1(x) (x)->L[0]
 #else
-#define word0(x) ((ULong *)&x)[0]
-#define word1(x) ((ULong *)&x)[1]
+#define word0(x) (x)->L[0]
+#define word1(x) (x)->L[1]
 #endif
-#else /* !YES_ALIAS */
-#ifdef IEEE_8087
-#define word0(x) ((U*)&x)->L[1]
-#define word1(x) ((U*)&x)->L[0]
-#else
-#define word0(x) ((U*)&x)->L[0]
-#define word1(x) ((U*)&x)->L[1]
-#endif
-#define dval(x) ((U*)&x)->d
-#endif /* YES_ALIAS */
+#define dval(x) (x)->d
 
 /* The following definition of Storeinc is appropriate for MIPS processors.
  * An alternative that might be better on some machines is
@@ -308,7 +286,6 @@ typedef union { double d; ULong L[2]; } U;
 /* Quick_max = floor((P-1)*log(FLT_RADIX)/log(10) - 1) */
 /* Int_max = floor(P*log(FLT_RADIX)/log(10) - 1) */
 
-#ifdef IEEE_Arith
 #define Exp_shift  20
 #define Exp_shift1 20
 #define Exp_msk1    0x100000
@@ -340,78 +317,17 @@ typedef union { double d; ULong L[2]; } U;
 #else
 #define Flt_Rounds 1
 #endif
-#endif /*Flt_Rounds*/
+#endif				/*Flt_Rounds */
 
-#else /* ifndef IEEE_Arith */
-#undef  Sudden_Underflow
-#define Sudden_Underflow
-#ifdef IBM
-#undef Flt_Rounds
-#define Flt_Rounds 0
-#define Exp_shift  24
-#define Exp_shift1 24
-#define Exp_msk1   0x1000000
-#define Exp_msk11  0x1000000
-#define Exp_mask  0x7f000000
-#define P 14
-#define Bias 65
-#define Exp_1  0x41000000
-#define Exp_11 0x41000000
-#define Ebits 8	/* exponent has 7 bits, but 8 is the right value in b2d */
-#define Frac_mask  0xffffff
-#define Frac_mask1 0xffffff
-#define Bletch 4
-#define Ten_pmax 22
-#define Bndry_mask  0xefffff
-#define Bndry_mask1 0xffffff
-#define LSB 1
-#define Sign_bit 0x80000000
-#define Log2P 4
-#define Tiny0 0x100000
-#define Tiny1 0
-#define Quick_max 14
-#define Int_max 15
-#else /* VAX */
-#undef Flt_Rounds
-#define Flt_Rounds 1
-#define Exp_shift  23
-#define Exp_shift1 7
-#define Exp_msk1    0x80
-#define Exp_msk11   0x800000
-#define Exp_mask  0x7f80
-#define P 56
-#define Bias 129
-#define Exp_1  0x40800000
-#define Exp_11 0x4080
-#define Ebits 8
-#define Frac_mask  0x7fffff
-#define Frac_mask1 0xffff007f
-#define Ten_pmax 24
-#define Bletch 2
-#define Bndry_mask  0xffff007f
-#define Bndry_mask1 0xffff007f
-#define LSB 0x10000
-#define Sign_bit 0x8000
-#define Log2P 1
-#define Tiny0 0x80
-#define Tiny1 0
-#define Quick_max 15
-#define Int_max 15
-#endif /* IBM, VAX */
-#endif /* IEEE_Arith */
-
-#ifndef IEEE_Arith
+#ifdef ROUND_BIASED_without_Round_Up
+#undef  ROUND_BIASED
 #define ROUND_BIASED
 #endif
 
 #ifdef RND_PRODQUOT
 #define rounded_product(a,b) a = rnd_prod(a, b)
 #define rounded_quotient(a,b) a = rnd_quot(a, b)
-#ifdef KR_headers
-extern double rnd_prod(), rnd_quot();
-#else
-extern double rnd_prod(double, double), rnd_quot(double, double);
-#endif
+	extern double rnd_prod(double, double), rnd_quot(double, double);
 #else
 #define rounded_product(a,b) a *= b
 #define rounded_quotient(a,b) a /= b
@@ -421,76 +337,67 @@ extern double rnd_prod(double, double), rnd_quot(double, double);
 #define Big1 0xffffffff
 
 #undef  Pack_16
-#ifndef Pack_32
-#define Pack_32
-#endif
 
-#ifdef NO_LONG_LONG
-#undef ULLong
-#ifdef Just_16
-#undef Pack_32
-#define Pack_16
-/* When Pack_32 is not defined, we store 16 bits per 32-bit Long.
- * This makes some inner loops simpler and sometimes saves work
- * during multiplications, but it often seems to make things slightly
- * slower.  Hence the default is now to store 32 bits per Long.
- */
-#endif
-#else	/* long long available */
-#ifndef Llong
-#define Llong long long
-#endif
-#ifndef ULLong
-#define ULLong unsigned Llong
-#endif
-#endif /* NO_LONG_LONG */
-
-#ifdef Pack_32
 #define ULbits 32
 #define kshift 5
 #define kmask 31
 #define ALL_ON 0xffffffff
-#else
-#define ULbits 16
-#define kshift 4
-#define kmask 15
-#define ALL_ON 0xffff
-#endif
 
-#ifndef MULTIPLE_THREADS
-#define ACQUIRE_DTOA_LOCK(n)	/*nothing*/
-#define FREE_DTOA_LOCK(n)	/*nothing*/
-#endif
+#ifdef MULTIPLE_THREADS		/*{{ */
+#define MTa , PTI
+#define MTb , &TI
+#define MTd , ThInfo **PTI
+#define MTk ThInfo **PTI;
+	extern void ACQUIRE_DTOA_LOCK(unsigned int);
+	extern void FREE_DTOA_LOCK(unsigned int);
+	extern unsigned int dtoa_get_threadno(void);
+#else				/*}{ */
+#define ACQUIRE_DTOA_LOCK(n)	/*nothing */
+#define FREE_DTOA_LOCK(n)	/*nothing */
+#define MTa			/*nothing */
+#define MTb			/*nothing */
+#define MTd			/*nothing */
+#define MTk			/*nothing */
+#endif				/*}} */
 
-#define Kmax 15
+#define Kmax 9
 
- struct
-Bigint {
-	struct Bigint *next;
-	int k, maxwds, sign, wds;
-	ULong x[1];
+	struct
+	    Bigint {
+		struct Bigint *next;
+		int k, maxwds, sign, wds;
+		uint32_t x[1];
 	};
 
- typedef struct Bigint Bigint;
+	typedef struct Bigint Bigint;
+
+	typedef struct
+	    ThInfo {
+		Bigint *Freelist[Kmax + 1];
+		Bigint *P5s;
+	} ThInfo;
 
 #ifdef NO_STRING_H
 #ifdef DECLARE_SIZE_T
-typedef unsigned int size_t;
+	typedef unsigned int size_t;
 #endif
-extern void memcpy_D2A ANSI((void*, const void*, size_t));
-#define Bcopy(x,y) memcpy_D2A(&x->sign,&y->sign,y->wds*sizeof(ULong) + 2*sizeof(int))
-#else /* !NO_STRING_H */
-#define Bcopy(x,y) memcpy(&x->sign,&y->sign,y->wds*sizeof(ULong) + 2*sizeof(int))
-#endif /* NO_STRING_H */
+	extern void memcpy_D2A(void *, const void *, size_t);
+#define Bcopy(x,y) memcpy_D2A(&x->sign,&y->sign,y->wds*sizeof(uint32_t) + 2*sizeof(int))
+#else				/* !NO_STRING_H */
+#define Bcopy(x,y) memcpy(&x->sign,&y->sign,y->wds*sizeof(uint32_t) + 2*sizeof(int))
+#endif				/* NO_STRING_H */
 
 #define Balloc Balloc_D2A
 #define Bfree Bfree_D2A
+#define InfName InfName_D2A
+#define NanName NanName_D2A
 #define ULtoQ ULtoQ_D2A
 #define ULtof ULtof_D2A
 #define ULtod ULtod_D2A
 #define ULtodd ULtodd_D2A
 #define ULtox ULtox_D2A
 #define ULtoxL ULtoxL_D2A
+#define add_nanbits add_nanbits_D2A
 #define any_on any_on_D2A
 #define b2d b2d_D2A
 #define bigtens bigtens_D2A
@@ -504,7 +411,7 @@ extern void memcpy_D2A ANSI((void*, const void*, size_t));
 #define gethex gethex_D2A
 #define hexdig hexdig_D2A
 #define hexnan hexnan_D2A
-#define hi0bits(x) hi0bits_D2A((ULong)(x))
+#define hi0bits(x) hi0bits_D2A((uint32_t)(x))
 #define i2b i2b_D2A
 #define increment increment_D2A
 #define lo0bits lo0bits_D2A
@@ -529,53 +436,57 @@ extern void memcpy_D2A ANSI((void*, const void*, size_t));
 #define trailz trailz_D2A
 #define ulp ulp_D2A
 
- extern char *dtoa_result;
- extern CONST double bigtens[], tens[], tinytens[];
- extern unsigned char hexdig[];
+	extern char *add_nanbits(char *, size_t, uint32_t *, int);
+	extern char *dtoa_result;
+	extern const double bigtens[], tens[], tinytens[];
+	extern unsigned char hexdig[];
+	extern const char *InfName[6], *NanName[3];
 
- extern Bigint *Balloc ANSI((int));
- extern void Bfree ANSI((Bigint*));
- extern void ULtof ANSI((ULong*, ULong*, Long, int));
- extern void ULtod ANSI((ULong*, ULong*, Long, int));
- extern void ULtodd ANSI((ULong*, ULong*, Long, int));
- extern void ULtoQ ANSI((ULong*, ULong*, Long, int));
- extern void ULtox ANSI((UShort*, ULong*, Long, int));
- extern void ULtoxL ANSI((ULong*, ULong*, Long, int));
- extern ULong any_on ANSI((Bigint*, int));
- extern double b2d ANSI((Bigint*, int*));
- extern int cmp ANSI((Bigint*, Bigint*));
- extern void copybits ANSI((ULong*, int, Bigint*));
- extern Bigint *d2b ANSI((double, int*, int*));
- extern void decrement ANSI((Bigint*));
- extern Bigint *diff ANSI((Bigint*, Bigint*));
- extern char *dtoa ANSI((double d, int mode, int ndigits,
-			int *decpt, int *sign, char **rve));
- extern char *g__fmt ANSI((char*, char*, char*, int, ULong, size_t));
- extern int gethex ANSI((CONST char**, FPI*, Long*, Bigint**, int));
- extern void hexdig_init_D2A(Void);
- extern int hexnan ANSI((CONST char**, FPI*, ULong*));
- extern int hi0bits_D2A ANSI((ULong));
- extern Bigint *i2b ANSI((int));
- extern Bigint *increment ANSI((Bigint*));
- extern int lo0bits ANSI((ULong*));
- extern Bigint *lshift ANSI((Bigint*, int));
- extern int match ANSI((CONST char**, char*));
- extern Bigint *mult ANSI((Bigint*, Bigint*));
- extern Bigint *multadd ANSI((Bigint*, int, int));
- extern char *nrv_alloc ANSI((char*, char **, int));
- extern Bigint *pow5mult ANSI((Bigint*, int));
- extern int quorem ANSI((Bigint*, Bigint*));
- extern double ratio ANSI((Bigint*, Bigint*));
- extern void rshift ANSI((Bigint*, int));
- extern char *rv_alloc ANSI((int));
- extern Bigint *s2b ANSI((CONST char*, int, int, ULong, int));
- extern Bigint *set_ones ANSI((Bigint*, int));
- extern char *strcp ANSI((char*, const char*));
- extern int strtoIg ANSI((CONST char*, char**, FPI*, Long*, Bigint**, int*));
- extern double strtod ANSI((const char *s00, char **se));
- extern Bigint *sum ANSI((Bigint*, Bigint*));
- extern int trailz ANSI((Bigint*));
- extern double ulp ANSI((double));
+	extern Bigint *Balloc(int MTd);
+	extern void Bfree(Bigint * MTd);
+	extern void ULtof(uint32_t *, uint32_t *, int32_t, int);
+	extern void ULtod(uint32_t *, uint32_t *, int32_t, int);
+	extern void ULtodd(uint32_t *, uint32_t *, int32_t, int);
+	extern void ULtoQ(uint32_t *, uint32_t *, int32_t, int);
+	extern void ULtox(uint16_t *, uint32_t *, int32_t, int);
+	extern void ULtoxL(uint32_t *, uint32_t *, int32_t, int);
+	extern uint32_t any_on(Bigint *, int);
+	extern double b2d(Bigint *, int *);
+	extern int cmp(Bigint *, Bigint *);
+	extern void copybits(uint32_t *, int, Bigint *);
+	extern Bigint *d2b(double, int *, int *MTd);
+	extern void decrement(Bigint *);
+	extern Bigint *diff(Bigint *, Bigint * MTd);
+	extern char *dtoa(double d, int mode, int ndigits,
+			  int *decpt, int *sign, char **rve);
+	extern char *g__fmt(char *, char *, char *, int, uint32_t, size_t);
+	extern int gethex(const char **, const FPI *, int32_t *, Bigint **,
+			  int MTd);
+	extern void hexdig_init_D2A(void);
+	extern int hexnan(const char **, const FPI *, uint32_t *);
+	extern int hi0bits_D2A(uint32_t);
+	extern Bigint *i2b(int MTd);
+	extern Bigint *increment(Bigint * MTd);
+	extern int lo0bits(uint32_t *);
+	extern Bigint *lshift(Bigint *, int MTd);
+	extern int match(const char **, const char *);
+	extern Bigint *mult(Bigint *, Bigint * MTd);
+	extern Bigint *multadd(Bigint *, int, int MTd);
+	extern char *nrv_alloc(const char *, char **, int MTd);
+	extern Bigint *pow5mult(Bigint *, int MTd);
+	extern int quorem(Bigint *, Bigint *);
+	extern double ratio(Bigint *, Bigint *);
+	extern void rshift(Bigint *, int);
+	extern char *rv_alloc(int MTd);
+	extern Bigint *s2b(const char *, int, int, uint32_t, int MTd);
+	extern Bigint *set_ones(Bigint *, int MTd);
+	extern char *strcp(char *, const char *);
+	extern int strtoIg(const char *, char **, const FPI *, int32_t *,
+			   Bigint **, int *);
+	extern double strtod(const char *s00, char **se);
+	extern Bigint *sum(Bigint *, Bigint * MTd);
+	extern int trailz(Bigint *);
+	extern double ulp(U *);
 
 #ifdef __cplusplus
 }
@@ -589,7 +500,6 @@ extern void memcpy_D2A ANSI((void*, const void*, size_t));
  * and -DNAN_WORD1=...  values if necessary.  This should still work.
  * (On HP Series 700/800 machines, -DNAN_WORD0=0x7ff40000 works.)
  */
-#ifdef IEEE_Arith
 #ifndef NO_INFNAN_CHECK
 #undef INFNAN_CHECK
 #define INFNAN_CHECK
@@ -613,15 +523,10 @@ extern void memcpy_D2A ANSI((void*, const void*, size_t));
 #define NAN_WORD1 d_QNAN0
 #endif
 #endif
-#else
-#undef INFNAN_CHECK
-#endif
-
 #undef SI
 #ifdef Sudden_Underflow
 #define SI 1
 #else
 #define SI 0
 #endif
-
-#endif /* GDTOAIMP_H_INCLUDED */
+#endif				/* GDTOAIMP_H_INCLUDED */

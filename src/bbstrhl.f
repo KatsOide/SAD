@@ -74,6 +74,8 @@
       use tmacro
       use photontable
       use ffs_flag
+      use kyparam
+      use mathfun
       implicit none
       real*8 x(np),px(np),y(np),py(np),z(np),g(np),dv(np),
      $     spx(np),spy(np),spz(np)
@@ -82,22 +84,25 @@ c      real*8 sqrpi
       real*8 ,parameter :: sqrpi=m_sqrtpi
       integer*4 np,iturn,idummy,bstrhl,nbsemit,ns1,ns2,nsli,nss
 c      integer*4 n,i,is,j,jl,jm,ju,iseed,irtc
-      integer*4 n,i,is,j,jl,jm,ju,irtc
-      LOGICAL*4 icross,tilt,deform,cod
+      integer*4 n,i,is,j,jl,jm,ju
+      LOGICAL*4 icross,tilt,deform,cod,debugbb
       real*8 a2,a2x,a2y,acx,acy,asp,c1,cdu,d1x,d1y,dux,duy,delg,dLum
-      real*8 fx0,fy0,fxy,gamp,gxy,h1,p1,hi,pn,pxy2,pz,pxi,pyi
+      real*8 fx0,fy0,fxy,gamp,gxy,hi,pn,pxy2,pxi,pyi
       real*8 sigz,xx,yy,w1x,w1y
       real*8 cosx,sinx,tanx,sig11x,sig11y,sig12x,sig12y,sqrsig11,sz
       real*8 sint,cost
       real*8 cnbs,cp2bs,dp2bs,cpbs,cubs,dpzbs,dsz,rhoi,rhoi2
       real*8 rnbs,rlum_col,w2x,w2y,xij,xtmp,ucE
       real*8 tran,rgetgl
+      real*8 vxb,gvxb,gvxb1,sqvxb1,x2,x3,z2,px2,px3,pz1,pz2,pz3,
+     $     p1,p2,p3,h1,h2,h3,t1,t2,t3,dpz,dh1,dh2,dh3,dp2,dp3,p0sqi
       type (sad_symdef), pointer :: symd
 !      equilavence (blist(1),gamp)
 
 !      type(sbeam), target :: colb
       type(sbeam) colb
 
+      debugbb=.false.
       call setcolb(blist,colb)
 
       bstrhl=colb%bstrl
@@ -150,7 +155,7 @@ c      sqrpi=sqrt(pi)
 
 !
 !    sigz should be given dynamically for bstrhl
-      sigz=p_in(27)
+      sigz=p_in(ky_SIGZ_BEAM)
 
       gamp=colb%gamma
       cnbs=5.*sqrt(3.d0)*finest*gamp/6.
@@ -178,25 +183,61 @@ c      sqrpi=sqrt(pi)
       sinx=colb%xangle(2)
       cosx=colb%xangle(3)
       tanx=colb%xangle(4)
-c      write(*,*) 'xangle ',sinx,cosx,tanx
 c      call tfmemcheckprint('beambeam',1,.false.,irtc)
 
+      p0sqi=1.d0/p0**2
+      vxb =p0/h0*sinx
+      sqvxb1=sqrt1(-vxb**2)
+      gvxb=1.d0/(1.d0+sqvxb1)
+      gvxb1=-sqvxb1*gvxb
       if(icross) then
-         do i=1,np
-            pxy2=px(i)**2+py(i)**2
-            pn=1.d0+g(i)
-            pz=sqrt(pn**2-pxy2)
-            h1=pxy2/(pn+pz)
-            pz=1.d0/pz
-            g(i)=g(i)-tanx*px(i)+tanx*tanx*h1
-            px(i)=(px(i)-tanx*h1)/cosx
-            py(i)=py(i)/cosx
-            pxy2=px(i)**2+py(i)**2
-            pz=1.d0/sqrt((1.+g(i))**2-pxy2)
-            xx=x(i)
-            x(i)=tanx*z(i)+(1.d0+sinx*px(i)*pz)*xx
-            y(i)=y(i)+sinx*py(i)*xx*pz
-            z(i)=z(i)/cosx-tanx/cosx*h1*xx*pz
+c
+c Let us try to apply an 'exact' Lorentz transformation .... 261115 K. Oide
+c
+c the boost velocity in x-direction : V/c = p_0/h_0 sin(xa) ..
+c pt \equiv sqrt(1 + p^2)
+c   px1 = gamma(V) ( px - V pt)
+c   pt1 = gamma(V) ( pt + V px)
+c    x1 = gamma(V) ( x  - V t )
+c    t1 = gamms(V) ( t  + V x )
+c        gvxb1=-sqvxb/(1-sqvxb1**2)=-sqvxb/(1-(sqrt(1-vxb**2)-1)**2)=sqvxb/(2sqrt(1-vxb**2)+1-vxb**2)
+c        write(*,'(a,1p6g15.7)')'beambeam ',vxb,gvxb,p0,h0,p0/h0,h0-p0
+        do i=1,np
+          p1=1.d0+g(i)
+          h1=p2h(p1*p0)/p0
+          dh1=(2.d0*g(i)+g(i)**2+p0sqi)/(h1+1.d0)
+          dpz=pxy2dpz(px(i)/p1,py(i)/p1)*p1
+          pz1=p1+dpz
+          px2 = px(i)*cosx+pz1*sinx
+          pz2 =-px(i)*sinx+pz1*cosx
+          x2  =x(i)*pz1/pz2
+          y(i)=y(i)+py(i)/pz2*sinx*x(i)
+          z2  =z(i)   -p1/pz2*sinx*x(i)
+          t2  =-z2/(p1/h1)
+          x(i) =gvxb*(x2 -vxb*t2)
+          t3   =gvxb*(t2 -vxb*x2)
+          px(i)=gvxb*(px2-vxb*h1)
+          dh3  =gvxb*(dh1-vxb*px2)+gvxb1
+          h3=1.d0+dh3
+          p3   =h2p(h3*p0)/p0
+          dp3=(2.d0*dh3+dh3**2-p0sqi)/(p3+1.d0)
+          z(i)=-p3/h3*t3
+          g(i)=dp3
+c$$$            pxy2=px(i)**2+py(i)**2
+c$$$            pn=1.d0+g(i)
+c$$$            pz=sqrt(pn**2-pxy2)
+c$$$            h1=pxy2/(pn+pz)
+c$$$            pzinv=1.d0/pz
+c$$$            g(i)=g(i)-tanx*px(i)+tanx*tanx*h1
+c$$$            px(i)=(px(i)-tanx*h1)/cosx
+c$$$            py(i)=py(i)/cosx
+c$$$            pxy2=px(i)**2+py(i)**2
+c$$$            pz=1.d0/sqrt((1.+g(i))**2-pxy2) 
+c$$$            pzinv=1.d0/sqrt((1.+g(i))**2-pxy2)
+c$$$            xx=x(i)
+c$$$            x(i)=tanx*z(i)+(1.d0+sinx*px(i)*pzinv)*xx
+c$$$            y(i)=y(i)+sinx*py(i)*xx*pzinv
+c$$$            z(i)=z(i)/cosx-tanx/cosx*h1*xx*pzinv
          enddo
       endif
 !      write(*,'(2D25.15)') x(1),px(1),y(1),py(1),z(1),g(1)
@@ -216,6 +257,8 @@ c      call tfmemcheckprint('beambeam',1,.false.,irtc)
 
 ! t_angle rotation
 
+      sint=0.d0
+      cost=1.d0
       if(tilt) then
          sint=colb%xangle(5)
          cost=colb%xangle(6)
@@ -231,13 +274,14 @@ c      call tfmemcheckprint('beambeam',1,.false.,irtc)
 !      write(*,'(2D25.15)') x(1),px(1),y(1),py(1),z(1),g(1)
 
 !  Slice loop
+      if( .not. debugbb)then
 
       nss=max(0,int(rgetgl('BBCUT',idummy)))
       ns1=nss+1
       ns2=nsli-nss
       do 15 i=1,np
          do 20 is=1,nsli
-!            if(is .lt. ns1 .or. is .gt. ns2)cycle
+!            if(is .lt. ns1 .or. is  >  ns2)cycle
 !            dsz=(colb%zslice(nslimax+is-1)-colb%zslice(nslimax+is))*
 !     &           sigz*0.5
             dsz=(colb%zslice(nslimax+is-1)-colb%zslice(nslimax+is))*
@@ -303,7 +347,7 @@ c       write(*,*) ' In loop ',is
                gxy=c1*sig12x/sig11x*exp(hi)
 
 !    case: sigma_x > sigma_y
-            elseif(sig11x.gt.sig11y) then
+            elseif(sig11x > sig11y) then
                sqrsig11=sqrt(2.d0*(sig11x-sig11y))
                c1=colb%ce*2.d0*sqrpi/sqrsig11/colb%nslice
 
@@ -362,7 +406,7 @@ c       write(*,*) ' In loop ',is
 
 !     Beamstrahlung
 
-            if(bstrhl.gt.0) then
+            if(bstrhl > 0) then
                rhoi2=(fx0*fx0+fy0*fy0)/dsz/dsz
                rhoi=sqrt(rhoi2)
                rnbs=cnbs*rhoi*dsz
@@ -372,7 +416,7 @@ c       write(*,*) ' In loop ',is
                ucE=cubs*rhoi
 c               write(*,'(2I3,1P,6E12.4)') is,i,rhoi,ucE,dsz,rnbs,fx0,fy0
 
-               if(rnbs.gt.0.5) then
+               if(rnbs > 0.5) then
                   write(*,*) 'Nbs is too large',rnbs
                   stop
                endif
@@ -380,7 +424,7 @@ c               write(*,'(2I3,1P,6E12.4)') is,i,rhoi,ucE,dsz,rnbs,fx0,fy0
 !  Poisson generator
 c               xx=tran(iseed)
                xx=tran()
-!           if(xx.gt.prb) then
+!           if(xx > prb) then
 !  Binomial generator
                if(xx.lt.rnbs) then
 cc                 write(*,'(a,2i8,1p10g12.4)')'bstrhl ',l_track,is,i,xx,rnbs
@@ -395,9 +439,9 @@ cc                 write(*,'(a,2i8,1p10g12.4)')'bstrhl ',l_track,is,i,xx,rnbs
                   n=lbtab        ! dim of SwI
                   jl=0
                   ju=n+1
- 100              if(ju-jl.gt.1) then
+ 100              if(ju-jl > 1) then
                      jm=(ju+jl)/2
-                     if((SwI(n).gt.SwI(1)).eqv.(xx.gt.SwI(jm))) then
+                     if((SwI(n) > SwI(1)).eqv.(xx > SwI(jm))) then
                         jl=jm
                      else
                         ju=jm
@@ -448,6 +492,7 @@ cc                 write(*,'(a,2i8,1p10g12.4)')'bstrhl ',l_track,is,i,xx,rnbs
 !     
  20      enddo
  15   enddo
+      endif
 c      call tfmemcheckprint('beambeam',5,.false.,irtc)
 
 ! t_angle rotation
@@ -480,20 +525,45 @@ c      call tfmemcheckprint('beambeam',5,.false.,irtc)
 
 !       write(*,'(2D25.15)') x(1),px(1),y(1),py(1),z(1),g(1)
       if(icross) then
-         do i=1,np
-            pxy2=px(i)**2+py(i)**2
-            pn=1.d0+g(i)
-            pz=sqrt(pn**2-pxy2)
-            h1=pxy2/(pn+pz)
-            pz=1.d0/pz
-            x(i)=(x(i)-sinx*z(i))/(1.d0+(sinx*(px(i)+sinx*h1))*pz)
-            y(i)=y(i)-sinx*py(i)*pz*x(i)
-            z(i)=z(i)*cosx+sinx*cosx*h1*pz*x(i)
-            h1=h1*cosx**2
-            xx=px(i)
-            px(i)=xx*cosx+tanx*h1
-            py(i)=py(i)*cosx
-            g(i)=g(i)+sinx*xx
+        do i=1,np
+          p1=1.d0+g(i)
+          h1=p2h(p1*p0)/p0
+          dh1=(2.d0*g(i)+g(i)**2+p0sqi)/(h1+1.d0)
+          dpz=pxy2dpz(px(i)/p1,py(i)/p1)*p1
+          pz1=p1+dpz
+          t1  =-z(i)/(p1/h1)
+          t2   =gvxb*(t1   +vxb*x(i))
+          x(i) =gvxb*(x(i) +vxb*t1)
+c          h2   =gvxb*(h1   +vxb*px(i))
+          dh2  =gvxb*(dh1  +vxb*px(i))+gvxb1
+          h2=1.d0+dh2
+          px(i)=gvxb*(px(i)+vxb*h1)
+          p2=h2p(h2*p0)/p0
+          dp2=(2.d0*dh2+dh2**2-p0sqi)/(p2+1.d0)
+          z(i)=-p2/h2*t2
+          g(i)=dp2
+          dpz=pxy2dpz(px(i)/p2,py(i)/p2)*p2
+          pz2=p2+dpz
+          px3= px(i)*cosx-pz2*sinx
+          pz3= px(i)*sinx+pz2*cosx
+          px(i)=px3
+          x3  =x(i)*pz2/pz3
+          y(i)=y(i)-py(i)/pz3*sinx*x(i)
+          z(i)=z(i)   +p2/pz3*sinx*x(i)
+          x(i)=x3
+c            pxy2=px(i)**2+py(i)**2
+c            pn=1.d0+g(i)
+c            pz=sqrt(pn**2-pxy2)
+c            h1=pxy2/(pn+pz)
+c            pz=1.d0/pz
+c            x(i)=(x(i)-sinx*z(i))/(1.d0+(sinx*(px(i)+sinx*h1))*pz)
+c            y(i)=y(i)-sinx*py(i)*pz*x(i)
+c            z(i)=z(i)*cosx+sinx*cosx*h1*pz*x(i)
+c            h1=h1*cosx**2
+c            xx=px(i)
+c            px(i)=xx*cosx+tanx*h1
+c            py(i)=py(i)*cosx
+c            g(i)=g(i)+sinx*xx
          enddo
       endif
 
@@ -554,7 +624,7 @@ c      call tfmemcheckprint('rlum_col',1,.true.,irtc)
       use photontable
       use ffs_flag
       implicit none
-      integer*4 idummy,nsli,i,irtc
+      integer*4 idummy,nsli,i
 !  parameter (nblist=1600,tbuf0=1100,nslimax=500)
       real*8 benv_inv(36),m_sub5(25),v_sub5(5),c_sub
       real*8 m_tmp(36),m_Crs(36),eig5(10)
@@ -590,7 +660,7 @@ c 23 Jan 2020 by KO, modified to use non positive SLICE to disable BB.
 c         colb%nslice=1
          colb%nslice=0
       endif
-      if(nsli .gt. nslimax) then
+      if(nsli  >  nslimax) then
          write(*,*)'*******************************'
          write(*,*)' Too many number of slices !!! '
          write(*,*)'    nslice=',nsli
@@ -626,21 +696,24 @@ c         colb%nslice=1
 !     
 !  Strong beam envelope calculation
 
-      if(p_in(31).gt.0..and.p_in(37).gt.0..and.p_in(42).gt.0..and. 
-     &     p_in(46).gt.0..and.p_in(49).gt.0..and.p_in(51).gt.0.) then
+c      if(p_in(31) > 0..and.p_in(37) > 0..and.p_in(42) > 0..and. 
+c     &     p_in(46) > 0..and.p_in(49) > 0..and.p_in(51) > 0.) then
+      if(p_in(ky_R11_BEAM) > 0..and.p_in(ky_R22_BEAM) > 0..and.p_in(ky_R33_BEAM) > 0..and. 
+     &     p_in(ky_R44_BEAM) > 0..and.p_in(ky_R55_BEAM) > 0..and.p_in(ky_R66_BEAM) > 0.) then
 !         write(*,*) 'Strong beam is constructed from envelope matrix'
-      call m_symmet_set_6d(p_in(31),colb%Benv)
+      call m_symmet_set_6d(p_in(ky_R11_BEAM),colb%Benv)
       else
 !         write(*,*) 'Strong beam is constructed from twiss parameters'
 !      p_in(25)=<z pz>
-         emiz=p_in(24)**2*p_in(27)**2-p_in(25)**2
+c         emiz=p_in(24)**2*p_in(27)**2-p_in(25)**2  <<< definition of AX seems strange (261115 K. Oide)
+         emiz=p_in(ky_DP_BEAM)**2*p_in(ky_SIGZ_BEAM)**2/(1.d0+p_in(ky_AZ_BEAM)**2)
          if(emiz.le.0.) then
             write(*,'(a,1p4g15.7)')' bb.f : Error in emitance z calculation ',emiz,p_in(24),p_in(27),p_in(25)
             stop
          endif
          emiz=sqrt(emiz)
-         bz=p_in(27)**2/emiz
-         az=-p_in(25)/emiz
+         bz=p_in(ky_SIGZ_BEAM)**2/emiz
+         az=p_in(ky_AZ_BEAM)
          call m_B_set_6d(p_in(1),p_in(2),p_in(3),p_in(4),az,bz,m_B)
          call m_R_set_6d(p_in(5),p_in(6),p_in(7),p_in(8),m_R)
          call m_H_set_6d(p_in(9),p_in(10),p_in(11),p_in(12),
@@ -690,10 +763,10 @@ c         colb%nslice=1
 
 !  Crossing angle and fundamental parameter set
 
-      colb%xangle(1)=p_in(21)
-      colb%xangle(2)=sin(p_in(21))
-      colb%xangle(3)=cos(p_in(21))
-      colb%xangle(4)=tan(p_in(21))
+      colb%xangle(1)=p_in(ky_XANGLE_BEAM)
+      colb%xangle(2)=sin(p_in(ky_XANGLE_BEAM))
+      colb%xangle(3)=cos(p_in(ky_XANGLE_BEAM))
+      colb%xangle(4)=tan(p_in(ky_XANGLE_BEAM))
       colb%ce=rne*re/colb%gamma
 !      WRITE(*,'(A,1P,E12.4,A/)') 'Ne re/gamma ',colb%ce,' mrad'
 
@@ -709,7 +782,7 @@ c         colb%nslice=1
 !       write(*,'(A/,1P,(5D12.5)/)')
 !     &    '    dx          dpx         dy         dpy        dz',
 !     &            (blist(i_cod+i),i=0,4)
-      if(colb%bstrl.gt.0) then 
+      if(colb%bstrl > 0) then 
          gamp=colb%gamma
 c         cnbs=5.*sqrt(3.d0)*finest*gamp/6.
          cnbs=5.*sqrt(3.d0)*finest*gamp/6.
@@ -890,9 +963,9 @@ c      call tfdebugprint(kx,'LumRead',1)
       xi(i)=log(x)
       call bessik(x2,xnu,ri,rk2,rip,rkp)
       call bessik(x,xnu,ri,rk,rip,rkp)
-      if(i.gt.1) Sw(i)=Sw(i-1)+(rk0+4*rk2+rk)*dx6
-      if(i.gt.1) Pgtot=x2*Sw(i)*(x0-x)
-      if(i.gt.1) SwI(i)=SwI(i-1)+Sw(i)*(x0-x)
+      if(i > 1) Sw(i)=Sw(i-1)+(rk0+4*rk2+rk)*dx6
+      if(i > 1) Pgtot=x2*Sw(i)*(x0-x)
+      if(i > 1) SwI(i)=SwI(i-1)+Sw(i)*(x0-x)
       rk0=rk
 !     write(*,'(1P,6E12.4)') x,bessk0(x),rk,Sw(i),Pgtot,SwI(i)
       enddo

@@ -25,7 +25,7 @@ Twiss$Functions={"AX","BX","NX","AY","BY","NY","EX","EPX","EY","EPY",
 RTwiss$Functions=("R"//#)&/@Twiss$Functions;
 DTwiss$Functions=("D"//#)&/@Twiss$Functions;
 XTwiss$Functions=Join[RTwiss$Functions,DTwiss$Functions,{"BMAGX","BMAGY","BMAGZ"}];
-LINE$Functions={"GAMMA","GAMMABETA","S","BZS","BZT",
+LINE$Functions={"GAMMA","GAMMABETA","S","BZS","BZT","K1",
   "GX","GY","GZ","GCHI1","GCHI2","GCHI3",
   "OGX","OGY","OGZ","OCHI1","OCHI2","OCHI3"
     };

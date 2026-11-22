@@ -1,4 +1,5 @@
-(* beamline 11/29/2025 *)
+(* beamline 5/9/2026 *)
+System`Format;
 `$DUMMARK=0;
 BeamLine[x___,BeamLine[y___],z___]^:=
   BeamLine@@Flatten[{x,y,z},Infinity,BeamLine];

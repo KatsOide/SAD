@@ -565,7 +565,8 @@ c                twiss(1:nd,icol,kt)=klx%rbody(1:nd)
       use tfstk
       use ffs
       use tffitcode
-      use ffs_pointer, only:latt,idelc,idtypec,idvalc,sad_comp,compelc
+c      use ffs_pointer, only:latt,idelc,idtypec,idvalc,sad_comp,compelc
+      use ffs_pointer
       use tflinepcom
       use tparastat, only:ndivelm
       implicit none
@@ -575,7 +576,7 @@ c                twiss(1:nd,icol,kt)=klx%rbody(1:nd)
       integer*8 iax
       integer*4 ,intent(out):: irtc
       integer*4 ,intent(in):: it,ia
-      integer*4 id,lenw,iv,isps,l
+      integer*4 id,lenw,iv,isps,l,i
       character*(*) ,intent(in):: keyword
       character*(MAXPNAME) key,tfkwrd
       logical*4 ,intent(in):: saved,ref
@@ -630,6 +631,17 @@ c            kx%k=merge(klist(iax),ktfref+iax,ref)
         id=idtypec(ia)
         isps=isp
         call tftypekeystk(id,keyword == 'KEYWORDS_ALL')
+        kx=kxmakelist(isps)
+        isp=isps
+      case('EXPANDKEY')
+        isps=isp
+        do i=1,flv%ntouch
+          if(nvevx(i)%itouchele == ia)then
+            key=tfkwrd(idtypec(ia),nvevx(i)%itouchv)
+            isp=isp+1
+            dtastk(isp)=kxsalocb(-1,key,lenw(key))
+          endif
+        enddo
         kx=kxmakelist(isps)
         isp=isps
       case('TYPE')

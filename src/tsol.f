@@ -540,7 +540,7 @@ c          call tmultr(trans1,trans2,6)
      $     bz1,dx,dy,rot,rtaper,ph
       real*8 ,allocatable,dimension(:)::bzph
       integer*4 i,l,lt,kdx,kdy,krot,kb,irtc,kbz,nwak1
-      logical*4 seg,autophi,krad,aewak
+      logical*4 seg,autophi,krad,aewak,photons0
       logical*1,save::dofr(0:1)=[.false.,.false.]
       real*8 ,save::dummy(256)=0.d0
       kb=merge(k,k+1,insol)
@@ -584,6 +584,8 @@ c          call tmultr(trans1,trans2,6)
           zr0=z
           bsi=0.d0
         endif
+        photons0=photons
+        photons=photons .and. krad .and. cmp%value(ky_PHOTON_SOL) == 0.d0
         if(cmp%value(ky_FRIN_SOL) == 0.d0)then
           call tsfrin(np,x,px,y,py,z,g,bzs)
         endif
@@ -596,6 +598,7 @@ c          call tmultr(trans1,trans2,6)
 c          call tserad(np,x,px,y,py,g,dv,l1,rho)
         endif
         insol=.true.
+        photons=photons0
       endif
       iwpt=0
       iwpl=0
@@ -645,8 +648,11 @@ c          call tserad(np,x,px,y,py,g,dv,l1,rho)
      $             cmp%value(ky_RADI_DRFT),n,kptbl)
             endif
           elseif(bzs /= 0.d0)then
+            photons0=photons
+            photons=photons .and. rad .and. cmp%value(ky_PHOTON_DRFT) == 0.d0
             call tdrift_solenoid(np,x,px,y,py,z,g,dv,sx,sy,sz,
      $           al,bzs,rad .and. cmp%value(ky_RAD_DRFT) == 0.d0)
+            photons=photons0
           else
             call tdrift_free(np,x,px,y,py,z,dv,al)
           endif
@@ -659,9 +665,12 @@ c          call tserad(np,x,px,y,py,g,dv,l1,rho)
           phi=cmp%value(ky_ANGL_BEND)+cmp%value(ky_K0_BEND)
           phiy= phi*cos(theta)
           phix= phi*sin(theta)
+          photons0=photons
+          photons=photons .and. cmp%value(ky_PHOTON_BEND) == 0.d0
           call tdrift(np,x,px,y,py,z,g,dv,sx,sy,sz,
      $         al,bzs,phiy,phix,rad .and. al /= 0.d0
      $         .and. cmp%value(ky_RAD_BEND) == 0.d0)
+          photons=photons0
         case(icQUAD)
           if(.not. cmp%update)then
             call tpara(cmp)
@@ -676,6 +685,8 @@ c          call tserad(np,x,px,y,py,g,dv,l1,rho)
             endif
             krad=cmp%value(ky_RAD_QUAD) == 0.d0 .and. al /= 0.d0
           endif
+          photons0=photons
+          photons=photons .and. krad .and. cmp%value(ky_PHOTON_QUAD) == 0.d0
           call tquad(np,x,px,y,py,z,g,dv,sx,sy,sz,al,
      $         cmp%value(ky_K1_QUAD)*rtaper,bzs,
      $         cmp%value(ky_DX_QUAD),cmp%value(ky_DY_QUAD),
@@ -688,12 +699,15 @@ c          call tserad(np,x,px,y,py,g,dv,l1,rho)
      $         cmp%value(p_AKF2B_QUAD)*rtaper,
      $         cmp%ivalue(1,p_FRMD_QUAD),cmp%value(ky_EPS_QUAD),
      $         cmp%value(ky_KIN_QUAD) == 0.d0)
+          photons=photons0
 
         case (icMULT)
           rtaper=1.d0
           if(rad .and. radcod .and. radtaper)then
             rtaper=1.d0+dptaper+(gettwiss(mfitddp,l)+gettwiss(mfitddp,l+1))*.5d0
           endif
+          photons0=photons
+          photons=photons .and. rad .and. cmp%value(ky_PHOTON_MULT) == 0.d0
           if(seg)then
             call tmultiseg(np,x,px,y,py,z,g,dv,sx,sy,sz,
      $           cmp,lsegp,bzs,rtaper,nwak1,n,kptbl)
@@ -701,6 +715,7 @@ c          call tserad(np,x,px,y,py,g,dv,l1,rho)
             call tmulti1(np,x,px,y,py,z,g,dv,sx,sy,sz,
      $           cmp,bzs,rtaper,nwak1,n,kptbl)
           endif
+          photons=photons0
           if(.not. aewak .and. nwak1 /= 0)then
             nwak=nwak+1
             nextwake=merge(0,iwakeelm(nwak),nwak .gt. nwakep)
@@ -749,6 +764,8 @@ c          call tserad(np,x,px,y,py,g,dv,l1,rho)
             pyr0=py-bzph*x
             zr0=z
           endif
+          photons0=photons
+          photons=photons .and. krad .and. cmp%value(ky_PHOTON_SOL) == 0.d0
           if(cmp%value(ky_FRIN_SOL) == 0.d0)then
             call tsfrin(np,x,px,y,py,z,g,bz1-bzs)
           endif
@@ -784,6 +801,7 @@ c              call tserad(np,x,px,y,py,g,dv,lp,rho)
 c     call tserad(np,x,px,y,py,g,dv,lp,rhoe)
           endif
           bzs=bz1
+          photons=photons0
         case(icMAP)
           call temap(np,np0,x,px,y,py,z,g,dv,sx,sy,sz,l,n,kptbl)
         case(icAprt)

@@ -13,7 +13,7 @@
      $     kwVOLT=kwDY+1,kwPHI=kwVOLT+1,kwHARM=kwPHI+1,
      $     kwFREQ=kwHARM+1,kwAX=kwFREQ+1,kwAY=kwAX+1,
      $     kwBX=kwAY+1,kwBY=kwBX+1,kwEX=kwBY+1,kwEY=kwEX+1,
-     $     kwDP=kwEY+1,kwRAD=kwDP+1,kwCHRO=kwRAD+1,kwDZ=kwCHRO+1,
+     $     kwDP=kwEY+1,kwRAD=kwDP+1,kwPHOTON=kwRAD+1,kwCHRO=kwPHOTON+1,kwDZ=kwCHRO+1,
      $     kwEPX=kwDZ+1,kwEPY=kwEPX+1,kwPX=kwEPY+1,kwPY=kwPX+1,
      $     kwSIGZ=kwPY+1,kwSIGE=kwSIGZ+1 ,kwAZ=kwSIGE+1,
      $     kwDPX=kwAZ+1,kwDPY=kwDPX+1,

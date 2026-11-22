@@ -41,8 +41,8 @@
       kadpjn=ktavaloc(0,nj*mphi)
       karhoj=ktavaloc(0,nj)
       dt=min(1.d0,0.01d0/sqrt(abs(r56*r65)))
-      call c_f_pointer(c_loc(rlist(kazjn)),zjn,[mphi,nj])
-      call c_f_pointer(c_loc(rlist(kazjn)),dpjn,[mphi,nj])
+      call c_f_pointer(c_loc(rlist(kazjn+1)),zjn,[mphi,nj])
+      call c_f_pointer(c_loc(rlist(kadpjn+1)),dpjn,[mphi,nj])
       call csroysetup(
      $     rlist(karho+1:karho+nr),
      $     lazl%rbody(1:nr),
@@ -60,6 +60,7 @@
       klist(kax+5)=ktflist+kadpjn
       klist(kax+6)=ktflist+karhoj
       kx%k=ktflist+kax
+c      call tfdebugprint(klist(kax+4),'oysetup',1)
       if(irtc .ne. 0)then
         irtc=itfmessage(9,'CSR::irreg','""')
       endif

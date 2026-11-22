@@ -2306,8 +2306,7 @@ c
         endif
         go to 6900
  420    if(narg == 1)then
-          kx=tfeintf(dabs,ccdabs,k,
-     $         .false.,-dinfinity,dinfinity,irtc)
+          kx=tfeintf(dabs,ccdabs,k,.false.,-dinfinity,dinfinity,irtc)
         else
           go to 6811
         endif

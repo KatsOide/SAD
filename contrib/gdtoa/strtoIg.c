@@ -31,27 +31,27 @@ THIS SOFTWARE.
 
 #include "gdtoaimp.h"
 
- int
-#ifdef KR_headers
-strtoIg(s00, se, fpi, exp, B, rvp) CONST char *s00; char **se; FPI *fpi; Long *exp; Bigint **B; int *rvp;
-#else
-strtoIg(CONST char *s00, char **se, FPI *fpi, Long *exp, Bigint **B, int *rvp)
-#endif
+int
+strtoIg(const char *s00, char **se, const FPI *fpi, int32_t *exp, Bigint **B,
+	int *rvp)
 {
 	Bigint *b, *b1;
 	int i, nb, nw, nw1, rv, rv1, swap;
 	unsigned int nb1, nb11;
-	Long e1;
+	int32_t e1;
+#ifdef MULTIPLE_THREADS
+	ThInfo *TI = 0;
+#endif
 
 	b = *B;
 	rv = strtodg(s00, se, fpi, exp, b->x);
 	if (!(rv & STRTOG_Inexact)) {
-		B[1] = 0;
+		B[1] = NULL;
 		return *rvp = rv;
-		}
+	}
 	e1 = exp[0];
 	rv1 = rv ^ STRTOG_Inexact;
-	b1 = Balloc(b->k);
+	b1 = Balloc(b->k MTb);
 	Bcopy(b1, b);
 	nb = fpi->nbits;
 	nb1 = nb & 31;
@@ -60,7 +60,7 @@ strtoIg(CONST char *s00, char **se, FPI *fpi, Long *exp, Bigint **B, int *rvp)
 	nw1 = nw - 1;
 	if (rv & STRTOG_Inexlo) {
 		swap = 0;
-		b1 = increment(b1);
+		b1 = increment(b1 MTb);
 		if ((rv & STRTOG_Retmask) == STRTOG_Zero) {
 			if (fpi->sudden_underflow) {
 				b1->x[0] = 0;
@@ -68,41 +68,42 @@ strtoIg(CONST char *s00, char **se, FPI *fpi, Long *exp, Bigint **B, int *rvp)
 				rv1 += STRTOG_Normal - STRTOG_Zero;
 				rv1 &= ~STRTOG_Underflow;
 				goto swapcheck;
-				}
-			rv1 &= STRTOG_Inexlo | STRTOG_Underflow | STRTOG_Zero;
+			}
+			rv1 &=
+			    STRTOG_Inexlo | STRTOG_Underflow | STRTOG_Zero |
+			    STRTOG_Neg;
 			rv1 |= STRTOG_Inexhi | STRTOG_Denormal;
 			goto swapcheck;
-			}
-		if (b1->wds > nw
-		 || nb1 && b1->x[nw1] & 1L << nb1) {
+		}
+		if (b1->wds > nw || (nb1 && b1->x[nw1] & 1L << nb1)) {
 			if (++e1 > fpi->emax)
 				rv1 = STRTOG_Infinite | STRTOG_Inexhi;
 			rshift(b1, 1);
-			}
-		else if ((rv & STRTOG_Retmask) == STRTOG_Denormal) {
+		} else if ((rv & STRTOG_Retmask) == STRTOG_Denormal) {
 			if (b1->x[nw1] & 1L << nb11) {
 				rv1 += STRTOG_Normal - STRTOG_Denormal;
 				rv1 &= ~STRTOG_Underflow;
-				}
 			}
 		}
-	else {
+	} else {
 		swap = STRTOG_Neg;
 		if ((rv & STRTOG_Retmask) == STRTOG_Infinite) {
-			b1 = set_ones(b1, nb);
+			b1 = set_ones(b1, nb MTb);
 			e1 = fpi->emax;
-			rv1 = STRTOG_Normal | STRTOG_Inexlo;
+			rv1 = STRTOG_Normal | STRTOG_Inexlo | (rv & STRTOG_Neg);
 			goto swapcheck;
-			}
+		}
 		decrement(b1);
 		if ((rv & STRTOG_Retmask) == STRTOG_Denormal) {
-			for(i = nw1; !b1->x[i]; --i)
+			for (i = nw1; !b1->x[i]; --i)
 				if (!i) {
-					rv1 = STRTOG_Zero | STRTOG_Inexlo;
+					rv1 =
+					    STRTOG_Zero | STRTOG_Inexlo | (rv &
+									   STRTOG_Neg);
 					break;
-					}
+				}
 			goto swapcheck;
-			}
+		}
 		if (!(b1->x[nw1] & 1L << nb11)) {
 			if (e1 == fpi->emin) {
 				if (fpi->sudden_underflow)
@@ -110,14 +111,13 @@ strtoIg(CONST char *s00, char **se, FPI *fpi, Long *exp, Bigint **B, int *rvp)
 				else
 					rv1 += STRTOG_Denormal - STRTOG_Normal;
 				rv1 |= STRTOG_Underflow;
-				}
-			else {
-				b1 = lshift(b1, 1);
+			} else {
+				b1 = lshift(b1, 1 MTb);
 				b1->x[0] |= 1;
 				--e1;
-				}
 			}
 		}
+	}
  swapcheck:
 	if (swap ^ (rv & STRTOG_Neg)) {
 		rvp[0] = rv1;
@@ -126,12 +126,11 @@ strtoIg(CONST char *s00, char **se, FPI *fpi, Long *exp, Bigint **B, int *rvp)
 		B[1] = b;
 		exp[1] = exp[0];
 		exp[0] = e1;
-		}
-	else {
+	} else {
 		rvp[0] = rv;
 		rvp[1] = rv1;
 		B[1] = b1;
 		exp[1] = e1;
-		}
-	return rv;
 	}
+	return rv;
+}

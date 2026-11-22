@@ -851,8 +851,9 @@ c      call tfdebugprint(k,'tffourier',3)
       integer*4 n,i
       complex*16 ,allocatable,dimension(:)::cx,cy,ay
       complex*16 , pointer ::ca(:)
+      complex*16 cc
       real*8 , allocatable,dimension(:),target::a
-      real*8 c,s,f,w
+      real*8 c,s,f,w,x
       logical*4 ,intent(in):: inv
       logical*4 power2,even
       allocate(cx(m),cy(m),ay(m),a(m*2))
@@ -866,8 +867,8 @@ c      call tfdebugprint(k,'tffourier',3)
       if(ktfnonreallistqo(kl))then
         f=1.d0/sqrt(dble(m))
         do i=1,m
-          if(ktfrealq(kl%dbody(i)))then
-            cx(i)=f*kl%rbody(i)
+          if(ktfrealq(kl%dbody(i),x))then
+            cx(i)=f*x
           elseif(tfcomplexq(kl%dbody(i),klic))then
             cx(i)=f*klic%cx(1)
           else

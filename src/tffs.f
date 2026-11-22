@@ -230,7 +230,7 @@ c        el%elmv%k=0
      $       iftwis,ifpos,ifgeo,ifsize,ifgamm,ifcomp,ifcoup,
      $       iferrk,ifele1,ifele2,ifmast,iffserr,
      $       iffssave,iut,ifiprev,ifinext,
-     $       ielmhash,ifnvev,ifnelv
+     $       ielmhash,ifnvev,ifnelv,ifekexp
         real*8 emx,emy,emz,sigzs,fshifts,
      $       dpmax,geo0(3,4),xixf,xiyf,sizedp,
      $       ctime0,ctime2,rsconv
@@ -366,7 +366,7 @@ c$$$susp;
       integer*8, pointer :: ifibzl,ifmult,iftwissp,
      $     iftwis,ifpos,ifgeo,ifsize,ifgamm,ifcomp,ifcoup,
      $     iferrk,ifele1,ifele2,ifmast,iffserr,iffssave,
-     $     ifiprev,ifinext,ielmhash,ifnvev,ifnelv
+     $     ifiprev,ifinext,ielmhash,ifnvev,ifnelv,ifekexp
       real*8, pointer :: emx,emy,emz,dpmax,xixf,xiyf,
      $     sizedp,sigzs,fshifts
       real*8, pointer, dimension(:,:) :: geo0
@@ -376,6 +376,7 @@ c$$$susp;
       logical*4 , pointer :: setref,evarini
       type (nvev), pointer,dimension(:)::nvevx
       type (nelv), pointer,dimension(:)::nelvx
+      logical*1, pointer ,dimension(:,:)::ekexp
 
       type ffs_bound
       sequence
@@ -428,6 +429,7 @@ c$$$susp;
         nve=>ffv%nve
         ifnvev=>ffv%ifnvev
         ifnelv=>ffv%ifnelv
+        ifekexp=>ffv%ifekexp
         ielmhash=>ffv%ielmhash
         modesize=>ffv%modesize
         ntouch=>ffv%ntouch
@@ -714,6 +716,7 @@ c        call c_f_pointer(c_loc(ilist(1,ifklp)),klp,[nele])
         call c_f_pointer(c_loc(ilist(1,ifinext)),inext,[nlat])
         call c_f_pointer(c_loc(klist(ifnvev)),nvevx,[nve])
         call c_f_pointer(c_loc(klist(ifnelv)),nelvx,[nele])
+        call c_f_pointer(c_loc(klist(ifekexp)),ekexp,[nele,kwMAX])
         return
         end subroutine
 
@@ -1908,7 +1911,6 @@ c     begin initialize for preventing compiler warning
       return
  1    if(i > 0)then
         ia=elatt%comp(i)+l
-c        tfkeyv=dlist(ia)
         tfkeyv=cmp%dvalue(l)
         if(touch)then
 c          write(*,'(a,10i5)')'tfkeyv ',i,iele1(i)
@@ -1955,6 +1957,23 @@ c          write(*,'(a,10i5)')'tfkeyv ',i,iele1(i)
       flv%ntouch=flv%ntouch+1
       nvevx(flv%ntouch)%itouchele=i
       nvevx(flv%ntouch)%itouchv=iv
+      return
+      end subroutine
+
+      subroutine tfuntouch(i,iv)
+      use ffs
+      use ffs_pointer
+      implicit none
+      integer*4 ,intent(in):: iv,i
+      integer*4 j
+      do j=1,flv%ntouch
+        if(nvevx(j)%itouchele == i .and. nvevx(j)%itouchv == iv)then
+          nvevx(j)%itouchele=nvevx(flv%ntouch)%itouchele
+          nvevx(j)%itouchv=nvevx(flv%ntouch)%itouchv
+          flv%ntouch=max(flv%ntouch-1,0)
+          exit
+        endif
+      enddo
       return
       end subroutine
 
@@ -3012,8 +3031,11 @@ c      use ffsa
       ifgamm=ktaloc(nlat)
       iftwissp=ktaloc(nlat/2+1)
       ifnelv=ktaloc(nele*lnelv)
+      ifekexp=ktaloc((nele*kwMAX-1)/8+1)
       call ffs_init_pointer
       nelvx(1:nele)%dcomp%k=i00
+      ekexp(1:nele,1:kwMAX)=.true.
+c      write(*,'(a,64l2)')'tffsalloc ',ekexp(1,1)
       call ffs_twiss_pointer
       call tfinit
       ifsize=0
@@ -3081,8 +3103,7 @@ c      endif
       nve=max(nv,nve0+128)
       ifnvev1=ktaloc(nve*lnvev)
       if(nve0 /= 0)then
-        klist(ifnvev1:ifnvev1+nve0*lnvev-1)=
-     $       klist(ifnvev:ifnvev+nve0*lnvev-1)
+        klist(ifnvev1:ifnvev1+nve0*lnvev-1)=klist(ifnvev:ifnvev+nve0*lnvev-1)
         call tfree(ifnvev)
       endif
       ifnvev=ifnvev1
@@ -3127,6 +3148,7 @@ c      call tfree(ifibzl)
       call tfree(iferrk)
       call tfree(ifibzl)
       call tfree(ifgamm)
+      call tfree(ifekexp)
       l=itfdownlevel()
       return
       end

@@ -31,50 +31,43 @@ THIS SOFTWARE.
 
 #include "gdtoaimp.h"
 
- void
-#ifdef KR_headers
-ULtof(L, bits, exp, k) ULong *L; ULong *bits; Long exp; int k;
-#else
-ULtof(ULong *L, ULong *bits, Long exp, int k)
-#endif
+extern uint32_t NanDflt_f_D2A[1];
+
+void ULtof(uint32_t *L, uint32_t *bits, int32_t exp, int k)
 {
-	switch(k & STRTOG_Retmask) {
-	  case STRTOG_NoNumber:
-	  case STRTOG_Zero:
+	switch (k & STRTOG_Retmask) {
+	case STRTOG_NoNumber:
+	case STRTOG_Zero:
 		*L = 0;
 		break;
 
-	  case STRTOG_Normal:
-	  case STRTOG_NaNbits:
-		L[0] = bits[0] & 0x7fffff | exp + 0x7f + 23 << 23;
+	case STRTOG_Normal:
+	case STRTOG_NaNbits:
+		L[0] = (bits[0] & 0x7fffff) | ((exp + 0x7f + 23) << 23);
 		break;
 
-	  case STRTOG_Denormal:
+	case STRTOG_Denormal:
 		L[0] = bits[0];
 		break;
 
-	  case STRTOG_Infinite:
+	case STRTOG_Infinite:
 		L[0] = 0x7f800000;
 		break;
 
-	  case STRTOG_NaN:
-		L[0] = f_QNAN;
-	  }
+	case STRTOG_NaN:
+		L[0] = NanDflt_f_D2A[0];
+	}
 	if (k & STRTOG_Neg)
 		L[0] |= 0x80000000L;
-	}
+}
 
- int
-#ifdef KR_headers
-strtorf(s, sp, rounding, f) CONST char *s; char **sp; int rounding; float *f;
-#else
-strtorf(CONST char *s, char **sp, int rounding, float *f)
-#endif
+int strtorf(const char *s, char **sp, int rounding, float *f)
 {
-	static FPI fpi0 = { 24, 1-127-24+1,  254-127-24+1, 1, SI };
+	static FPI fpi0 =
+	    { 24, 1 - 127 - 24 + 1, 254 - 127 - 24 + 1, 1, SI, 0 /*unused */  };
 	FPI *fpi, fpi1;
-	ULong bits[1];
-	Long exp;
+	uint32_t bits[1];
+	int32_t exp;
 	int k;
 
 	fpi = &fpi0;
@@ -82,8 +75,8 @@ strtorf(CONST char *s, char **sp, int rounding, float *f)
 		fpi1 = fpi0;
 		fpi1.rounding = rounding;
 		fpi = &fpi1;
-		}
-	k = strtodg(s, sp, fpi, &exp, bits);
-	ULtof((ULong*)f, bits, exp, k);
-	return k;
 	}
+	k = strtodg(s, sp, fpi, &exp, bits);
+	ULtof((uint32_t *) f, bits, exp, k);
+	return k;
+}

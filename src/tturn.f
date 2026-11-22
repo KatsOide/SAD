@@ -185,7 +185,7 @@ c        call tt6621(ss,rlist(isb+21*(nlat-1)))
      $     dx,dy,rot,sspac1,sspac2,ak,rtaper,cod(6)
       integer*4 l,lele,i,ke,irtc,nextwake,nwak,nwak1
       integer*8 iwplc,iwptc
-      logical*4 sol,out,autophi,seg,krad,wspaccheck,aewak
+      logical*4 sol,out,autophi,seg,krad,wspaccheck,aewak,photons0
       if(np <= 0)then
         return
       endif
@@ -313,6 +313,8 @@ c          if(l == nextwake .and. lele /= icCAVI .and. lele /= icMULT)then
             ak1=cmp%value(ky_K1_BEND)
             krad=rad .and. cmp%value(ky_RAD_BEND) == 0.d0 .and.
      $           cmp%value(p_L_BEND) /= 0.d0
+            photons0=photons
+            photons=photons .and. krad .and. cmp%value(ky_PHOTON_BEND) == 0.d0
             if(rad)then
               if(radcod .and. radtaper)then
                 rtaper=(gettwiss(mfitddp,l)+gettwiss(mfitddp,l+1))*.5d0+dptaper
@@ -343,6 +345,7 @@ c     $       cmp%value(p_DPHIX_BEND),cmp%value(p_DPHIY_BEND),
      1           cmp%value(p_COSW_BEND),cmp%value(p_SINW_BEND),
      $           cmp%value(p_SQWH_BEND),cmp%value(p_SINWP1_BEND),
      1           krad,cmp%value(ky_EPS_BEND),.true.,0)
+            photons=photons0
 
           case (icQUAD)
             if(.not. cmp%update)then
@@ -352,6 +355,8 @@ c     $       cmp%value(p_DPHIX_BEND),cmp%value(p_DPHIY_BEND),
             if(rad .and. radcod .and. radtaper)then
               rtaper=(2.d0+gettwiss(mfitddp,l)+gettwiss(mfitddp,l+1))*.5d0+dptaper
             endif
+            photons0=photons
+            photons=photons .and. rad .and. cmp%value(ky_PHOTON_QUAD) == 0.d0
             call tquad(np,x,px,y,py,z,g,dv,sx,sy,sz,al,
      1           cmp%value(ky_K1_QUAD)*rtaper,0.d0,
      $           cmp%value(ky_DX_QUAD),cmp%value(ky_DY_QUAD),
@@ -366,6 +371,7 @@ c     $       cmp%value(p_DPHIX_BEND),cmp%value(p_DPHIY_BEND),
      $           cmp%value(p_AKF2B_QUAD)*rtaper,
      1           cmp%ivalue(1,p_FRMD_QUAD),cmp%value(ky_EPS_QUAD),
      $           cmp%value(ky_KIN_QUAD) == 0.d0)
+            photons=photons0
 
           case (icSEXT,icOCTU,icDECA,icDODECA)
             if(.not. cmp%update)then
@@ -377,12 +383,15 @@ c     $       cmp%value(p_DPHIX_BEND),cmp%value(p_DPHIY_BEND),
      $             2.d0+gettwiss(mfitddp,l)+gettwiss(mfitddp,l+1))
      $             *.5d0-dp0)
             endif
+            photons0=photons
+            photons=photons .and. rad .and. cmp%value(ky_PHOTON_THIN) == 0.d0
             call tthin(np,x,px,y,py,z,g,dv,sx,sy,sz,
      $           lele,al,ak1,
      1           cmp%value(ky_DX_THIN),cmp%value(ky_DY_THIN),
      1           cmp%value(p_THETA_THIN),
      $           rad .and. cmp%value(ky_RAD_THIN) == 0.d0 .and. al /= 0.d0,
      1           cmp%value(ky_FRIN_THIN) == 0.d0)
+            photons=photons0
 
           case (icMULT)
             rtaper=1.d0
@@ -390,6 +399,8 @@ c     $       cmp%value(p_DPHIX_BEND),cmp%value(p_DPHIY_BEND),
               rtaper=1.d0
      $             +(gettwiss(mfitddp,l)+gettwiss(mfitddp,l+1))*.5d0+dptaper
             endif
+            photons0=photons
+            photons=photons .and. rad .and. cmp%value(ky_PHOTON_MULT) == 0.d0
             bz=0.d0
             if(seg)then
               call tmultiseg(np,x,px,y,py,z,g,dv,sx,sy,sz,
@@ -402,6 +413,7 @@ c     $       cmp%value(p_DPHIX_BEND),cmp%value(p_DPHIY_BEND),
               nwak=nwak+1
               nextwake=merge(0,iwakeelm(nwak),nwak > nwakep)
             endif
+            photons=photons0
 
           case (icMARK)
             exit

@@ -31,16 +31,11 @@ THIS SOFTWARE.
 
 #include "gdtoaimp.h"
 
- char*
-#ifdef KR_headers
-g_ffmt(buf, f, ndig, bufsize) char *buf; float *f; int ndig; size_t bufsize;
-#else
-g_ffmt(char *buf, float *f, int ndig, size_t bufsize)
-#endif
+char *g_ffmt(char *buf, float *f, int ndig, size_t bufsize)
 {
-	static FPI fpi0 = { 24, 1-127-24+1,  254-127-24+1, 1, 0 };
+	static FPI fpi0 = { 24, 1 - 127 - 24 + 1, 254 - 127 - 24 + 1, 1, 0, 6 };
 	char *b, *s, *se;
-	ULong bits[1], *L, sign;
+	uint32_t bits[1], *L, sign;
 	int decpt, ex, i, mode;
 #ifdef Honor_FLT_ROUNDS
 #include "gdtoa_fltrnds.h"
@@ -50,21 +45,21 @@ g_ffmt(char *buf, float *f, int ndig, size_t bufsize)
 
 	if (ndig < 0)
 		ndig = 0;
-	if (bufsize < ndig + 10)
-		return 0;
+	if (bufsize < (size_t)(ndig + 10))
+		return NULL;
 
-	L = (ULong*)f;
+	L = (uint32_t *) f;
 	sign = L[0] & 0x80000000L;
 	if ((L[0] & 0x7f800000) == 0x7f800000) {
 		/* Infinity or NaN */
 		if (L[0] & 0x7fffff) {
 			return strcp(buf, "NaN");
-			}
+		}
 		b = buf;
 		if (sign)
 			*b++ = '-';
 		return strcp(b, "Infinity");
-		}
+	}
 	if (*f == 0.) {
 		b = buf;
 #ifndef IGNORE_ZERO_SIGN
@@ -74,9 +69,9 @@ g_ffmt(char *buf, float *f, int ndig, size_t bufsize)
 		*b++ = '0';
 		*b = 0;
 		return b;
-		}
+	}
 	bits[0] = L[0] & 0x7fffff;
-	if ( (ex = (L[0] >> 23) & 0xff) !=0)
+	if ((ex = (L[0] >> 23) & 0xff) != 0)
 		bits[0] |= 0x800000;
 	else
 		ex = 1;
@@ -84,10 +79,10 @@ g_ffmt(char *buf, float *f, int ndig, size_t bufsize)
 	mode = 2;
 	if (ndig <= 0) {
 		if (bufsize < 16)
-			return 0;
+			return NULL;
 		mode = 0;
-		}
+	}
 	i = STRTOG_Normal;
 	s = gdtoa(fpi, ex, bits, &i, mode, ndig, &decpt, &se);
 	return g__fmt(buf, s, se, decpt, sign, bufsize);
-	}
+}

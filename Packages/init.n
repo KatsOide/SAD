@@ -6,7 +6,7 @@ SetAttributes[{Literal,HoldPattern},{HoldAll,Constant}];
 SetAttributes[{Real,String,BuiltinFunction,Heads,Dummy,
   Word,Expression,WordSeparators,ReadNewRecord,
   NullWords,EndOfFile,$Failed,FormatType,
-  InputForm,HoldForm,GenericSymbolForm,
+  InputForm,HoldForm,GenericSymbolForm,Format,
   Automatic,Default,Prolog,Epilog,All,
   None,Undefined},
   Constant];
@@ -488,11 +488,11 @@ Protect[TimeZoneOffset];
 
 SetHL[]:=Module[{o=$Messages},
   $Messages=0;
-  `$HaveLaTeX=Check[Module[{f=OpenRead["!whereis pdflatex"],cmd="pdflatex"},
-    If[({Read[f,{Word,Word}][[2]],Close[f]}[[1]]<=>EndOfFile
+  `$HaveLaTeX=Check[Module[{f=OpenRead["!which pdflatex"],cmd="pdflatex"},
+    If[({Read[f,Word],Close[f]}[[1]]<=>EndOfFile
       || FileQ[cmd=Environment["TLPATH"]//"/"//cmd]) &&
         (f=OpenRead["!whereis convert"];
-          {Read[f,{Word,Word}][[2]],Close[f]}[[1]]<=>EndOfFile),
+          {Read[f,Word],Close[f]}[[1]]<=>EndOfFile),
       cmd,"",""]],""];
   $Messages=o];
 SetHL[];
@@ -661,6 +661,7 @@ AutoLoad[LinearSolve,Inverse,SingularValues,
   MatrixBalance,LinearSolveComplex1,LinearSolveComplex2,
   PackagesDirectory//"Matrix.n"];
 AutoLoad[Emittance,SynchroBetaEmittance,SymplecticJ,SymplecticInverse,
+  Symplectize,
   TouschekLifetime,TouschekF,
   BeamstrahlungUpsilon,BeamstrahlungNGamma,BeamstrahlungDeltaGamma,
   BeamstrahlungU0,BeamstrahlungU1,
@@ -676,7 +677,7 @@ AutoLoad[Amoebar,Amoeba,DownhillSimplex,Simplex,CalculateMatching,
 AutoLoad[Monitor,Steer,
   ReadMonitorData,ReadSteerData,WriteMonitorData,WriteSteerData,
   PackagesDirectory//"correction.n"];
-AutoLoad[BeamLine,PrintBeamLine,WriteBeamLine,BeamLine2Use,
+AutoLoad[BeamLine,BeamLine2Use,WriteBeamLine,WriteBeamLine1,PrintBeamLine,Fill$String,Remove$Paren,
   PackagesDirectory//"beamline.n"];
 AutoLoad[SetCoupledElements,CouplingMatrix,`CoupledKeys,
   PackagesDirectory//"Couple.n"];
@@ -695,7 +696,7 @@ AutoLoad[Library,PackagesDirectory//"Library.n"];
 AutoLoad[CANVASDRAW,PackagesDirectory//"CANVASDRAW.n"];
 AutoLoad[NISTACK$OBJ,NISTACK$FIXSEED,PackagesDirectory//"NISTACK.n"];
 AutoLoad[LifeTrack,PackagesDirectory//"LifeTrack.n"];
-AutoLoad[CSR,CSRStability,PackagesDirectory//"CSR.n"];
+AutoLoad[CSR,CSRStability,Convpym,PackagesDirectory//"CSR.n"];
 AutoLoad[WAKECOMMAND,PackagesDirectory//"WAKECOMMAND.n"];
 AutoLoad[LaTeX,PackagesDirectory//"latex.n"];
 AutoLoad[BBBrem,PackagesDirectory//"bbbrem.n"];
