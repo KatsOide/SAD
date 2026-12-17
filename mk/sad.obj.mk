@@ -19,7 +19,7 @@ OBJRC= 	tfefun1.o	tfsort.o	tfmodule.o	itfmaloc.o \
 	tfecmplx.o	tfsetlist.o	tfeeval.o	tfmap.o	tftable.o \
 	itfdepth.o	tfdset.o	tfsameq.o	itfpmat.o	tmatch.o \
 	gamma.o		spkick.o	tsolqu.o	tsolque.o \
-	tfinitn.o	tffsa.o photons.o
+	tfinitn.o	tffsa.o		photons.o	temw.o
 
 OBJ0= 	italoc.o qcav.o	JNLPRM.o msolv1.o \
 	msortn.o tdplt.o bbstrhl.o bbtool.o \

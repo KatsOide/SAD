@@ -271,7 +271,7 @@ c     $             klr2%rbody(1:m2)**v1,dble(ir) == v1)
                 do i=1,m2
                   k2i=kl2%dbody(i)
                   if(tfnumberq(k2i,cx2))then
-                    cx=cx2**cx1
+                    cx=cx2**c1
                     klx%dbody(i)=kxcalocc(0,cx,d)
                   else
                     klx%dbody(i)=tfecmplx1(k1,k2i,iopc1,c,d)

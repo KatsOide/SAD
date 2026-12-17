@@ -211,8 +211,7 @@ c        write(*,*)'tfspos1 ',i1,i2,ia,s1,pos(1),pos(nlat)
             elseif(icol /= 0 .or. dref)then
               go to 9000
             else
-              call qtwissfrac(rlist(kax+1:kax+ntwissfun),itastk(2,isp),
-     $             vstk2(isp),over)
+              call qtwissfrac(rlist(kax+1:kax+ntwissfun),itastk(2,isp),vstk2(isp),over)
             endif
           else
             m=isp-isp0

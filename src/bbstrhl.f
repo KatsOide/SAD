@@ -50,8 +50,7 @@
 
       
 !     18/01/93 303061342  MEMBER NAME  BEAMBEAM *.FORT     M  E2FORT
-      subroutine beambeam(np,x,px,y,py,z,g,dv,spx,spy,spz,
-     $     p_in,blist,iturn)
+      subroutine beambeam(np,x,px,y,py,z,g,dv,spx,spy,spz,p_in,blist,iturn)
 !cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
 !                                                                 
 !  Beam-Beam tracking subroutine with a six dimension symplectic  
@@ -141,6 +140,7 @@ c      sqrpi=sqrt(pi)
       if(colb%xangle(5).ne.0.) tilt=.true.
       do i=1,4
          if(colb%v_cen(i).ne.0.) then
+c           write(*,'(a,1p10g12.4)')'v_cen ',colb%v_cen
             deform=.true.
             exit
          endif
@@ -240,18 +240,17 @@ c$$$            y(i)=y(i)+sinx*py(i)*xx*pzinv
 c$$$            z(i)=z(i)/cosx-tanx/cosx*h1*xx*pzinv
          enddo
       endif
-!      write(*,'(2D25.15)') x(1),px(1),y(1),py(1),z(1),g(1)
 
 
 !  Closed orbit correction
 
       if(cod) then
          do i=1,np
-            x(i)=x(i)-colb%cod(1)
+            x(i) =x(i)-colb%cod(1)
             px(i)=px(i)+colb%cod(2)
-            y(i)=y(i)-colb%cod(3)
+            y(i) =y(i)-colb%cod(3)
             py(i)=py(i)+colb%cod(4)
-            z(i)=z(i)+colb%cod(5)
+            z(i) =z(i)+colb%cod(5)
          enddo
       endif
 
@@ -266,7 +265,7 @@ c$$$            z(i)=z(i)/cosx-tanx/cosx*h1*xx*pzinv
             xtmp=cost*x(i)+sint*y(i)
             y(i)=cost*y(i)-sint*x(i)
             x(i)=xtmp
-            xtmp=cost*px(i)+sint*py(i)
+            xtmp =cost*px(i)+sint*py(i)
             py(i)=cost*py(i)-sint*px(i)
             px(i)=xtmp
          enddo
@@ -300,16 +299,19 @@ c       write(*,*) ' In loop ',is
             y(i)=y(i)+py(i)*sz
             g(i)=g(i)-pxy2*0.25d0
             pn=1.+g(i)
+c            if(i == 1)then
+c              write(*,'(a,1p10g12.4)')'bb-3   ',x(1),px(1),y(1),py(1),z(1),g(1)
+c            endif
 !     center of mass of each slice
-
-!       write(*,'(2D25.15)') x(1),px(1),y(1),py(1),z(1),g(1)
             if(deform) then
-               x(i) =x(i)-colb%zslice(is)*sigz*colb%v_cen(1)
+               x(i) =x(i) -colb%zslice(is)*sigz*colb%v_cen(1)
                px(i)=px(i)-colb%zslice(is)*sigz*colb%v_cen(2)
-               y(i) =y(i)-colb%zslice(is)*sigz*colb%v_cen(3)
+               y(i) =y(i) -colb%zslice(is)*sigz*colb%v_cen(3)
                py(i)=py(i)-colb%zslice(is)*sigz*colb%v_cen(4)
             endif
-!       write(*,'(2D25.15)') x(1),px(1),y(1),py(1),z(1),g(1)
+c            if(i == 1)then
+c              write(*,'(a,l2,i5,1p10g12.4)')'bb-3.1 ',deform,is,x(1),px(1),y(1),py(1),z(1),g(1)
+c            endif
 !   ###########################################################
 !  Beam Beam interaction Body
 !   ###########################################################
@@ -371,7 +373,7 @@ c       write(*,*) ' In loop ',is
                dux=cdu*(fxy+2.d0*colb%ce/colb%nslice*(a2*asp-1.d0))
                duy=-cdu*(fxy+2.d0*colb%ce/colb%nslice*(a2/asp-1.d0))
                gxy=sig12x*dux+sig12y*duy
-!         write(*,*) sz,gxy,sig12x,sig12y
+c         write(*,'(a,2i5,1p10g12.4)')'bb-5 ',i,is,x(i),px(i),hi
 
 !     case: sigma_x < sigma_y      
             else 
@@ -513,11 +515,11 @@ c      call tfmemcheckprint('beambeam',5,.false.,irtc)
 
       if(cod) then
          do i=1,np
-            x(i)=x(i)+colb%cod(1)
+            x(i) =x(i) +colb%cod(1)
             px(i)=px(i)-colb%cod(2)
-            y(i)=y(i)+colb%cod(3)
+            y(i) =y(i) +colb%cod(3)
             py(i)=py(i)-colb%cod(4)
-            z(i)=z(i)-colb%cod(5)
+            z(i) =z(i) -colb%cod(5)
          enddo
       endif
 
@@ -804,7 +806,8 @@ c         write(*,'(A,1P,4E12.4)') 'beamstrahlung ',gamp,cnbs,cpbs,cubs
       call m_inverse_6d(colb%Benv,Benv_inv)
 !      call m_print(blist(m_benv_inv),6)
       call m_zslice_5d(Benv_inv,m_sub5,v_sub5,c_sub)
-!      call m_print(blist(m_sub5),5)
+c      write(*,'(a,1p10g12.4)')'bbinit-2 ',v_sub5
+c      call m_print(m_sub5,5)
       call teigen(m_sub5,m_tmp,eig5,5,5)
 !      call m_print(blist(m_sub5),5)
       call m_normalize_5d(m_sub5,eig5)
@@ -819,11 +822,12 @@ c         write(*,'(A,1P,4E12.4)') 'beamstrahlung ',gamp,cnbs,cpbs,cubs
           endif
           eig5(2*(i-1)+1)=1.d0/eig5(2*(i-1)+1)
        enddo
-       call m_diag_5d(eig5(1),eig5(3),eig5(5),eig5(7),eig5(9),
-     &      colb%Benv5)
+       call m_diag_5d(eig5(1),eig5(3),eig5(5),eig5(7),eig5(9),colb%Benv5)
        call m_sim_tr_5d(m_sub5,colb%Benv5,colb%Benv5)
        call mv_mul_5d(colb%Benv5,v_sub5,colb%v_cen)
-       call v_chg_sign(colb%v_cen,5)
+c       call v_chg_sign(colb%v_cen,5)
+       colb%v_cen=-colb%v_cen
+c       write(*,'(a,1p10g12.4)')'bbinit-3 ',v_sub5,colb%v_cen
 !       write(*,*) 'Strong beam envelope of each slice'
 !       call m_print(colb%Benv5,5)
 !       write(*,*) 'Its center of mass'

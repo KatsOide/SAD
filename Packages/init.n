@@ -658,7 +658,8 @@ AutoLoad[help,HELP,Help,PackagesDirectory//"help.n"];
 AutoLoad[Help$Messages,PackagesDirectory//"HelpMessages.n"];
 AutoLoad[TableForm,PackagesDirectory//"tableform.n"];
 AutoLoad[LinearSolve,Inverse,SingularValues,
-  MatrixBalance,LinearSolveComplex1,LinearSolveComplex2,
+  MatrixBalance,LinearSolveComplex1,LinearSolveComplex2,EigenDecomp,PowerMatrix,
+  SymplecticPower,
   PackagesDirectory//"Matrix.n"];
 AutoLoad[Emittance,SynchroBetaEmittance,SymplecticJ,SymplecticInverse,
   Symplectize,

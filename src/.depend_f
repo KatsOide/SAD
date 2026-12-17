@@ -28,7 +28,8 @@ actPlt.o: actPlt.f tfstk.o
 atof.o: atof.f toplvl.o
 autofg.o: autofg.f tfstk.o
 bb.o: bb.f initb1.o tfefun.o tfstk.o toplvl.o
-bbstrhl.o: bbstrhl.f initb1.o photons.o tfefun.o tffs.o tfstk.o toplvl.o
+bbstrhl.o: bbstrhl.f initb1.o photons.o tfefun.o tffs.o tfloor.o tfstk.o toplvl.o
+bbstrhle.o: bbstrhle.f photons.o tffs.o toplvl.o
 bbtool.o: bbtool.f tfstk.o
 bint.o: bint.f tfstk.o
 corfree.o: corfree.f inc/common.inc inc/coroper.inc tffs.o tfstk.o
@@ -82,7 +83,7 @@ ielm.o: ielm.f tffs.o tfstk.o toplvl.o
 inifil.o: inifil.f tfstk.o toplvl.o
 initb1.o: initb1.f tfstk.o toplvl.o
 initbl.o: initbl.f tfstk.o toplvl.o
-initdainterface.o: initdainterface.f tffs.o tfstk.o
+initdainterface.o: initdainterface.f temw.o tffs.o tfstk.o
 italoc.o: italoc.f tfstk.o
 itfaloc.o: itfaloc.f itfmessage.o tfstk.o toplvl.o
 itfcopy.o: itfcopy.f tfdset.o tfefun.o tfstk.o
@@ -90,7 +91,6 @@ itfdepth.o: itfdepth.f itfpmat.o tfstk.o
 itfgetbuf.o: itfgetbuf.f
 itfgetbuf_PPC.o: itfgetbuf_PPC.f
 itfgetbuf_f90.o: itfgetbuf_f90.f
-itfgeto (from backup).o: itfgeto (from backup).f (from backup).f itfgeto tfstk.o toplvl.o
 itfgeto.o: itfgeto.f tfstk.o toplvl.o
 itfmaloc.o: itfmaloc.f tfstk.o toplvl.o
 itfmessage.o: itfmessage.f tfdset.o tfeeval.o tfstk.o tfstrbuf.o toplvl.o
@@ -152,7 +152,7 @@ pgrmat.o: pgrmat.f initb1.o tffs.o tfstk.o
 pgsolvcond.o: pgsolvcond.f itfmaloc.o tfstk.o tsolvg.o
 phdrw.o: phdrw.f tfstk.o toplvl.o
 phdrwa.o: phdrwa.f tfstk.o
-photons.o: photons.f drndsr.o gamma.o tchge.o tffs.o tfloor.o tfstk.o tgrot.o toplvl.o tsolvg.o
+photons.o: photons.f drndsr.o gamma.o tchge.o temw.o tffs.o tfloor.o tfstk.o tgrot.o toplvl.o tsolvg.o
 phsrot.o: phsrot.f initb1.o tffs.o toplvl.o
 pinner.o: pinner.f
 pkill.o: pkill.f inc/common.inc tffs.o
@@ -202,26 +202,25 @@ pwrlat.o: pwrlat.f tffs.o tfstk.o
 pwrtmon.o: pwrtmon.f inc/common.inc tffs.o
 pwrtstr.o: pwrtstr.f inc/common.inc inc/coroper.inc tffs.o tfstk.o
 qcav.o: qcav.f tffs.o tfstk.o toplvl.o
-qcell.o: qcell.f tffs.o tfstk.o toplvl.o
+qcell.o: qcell.f temw.o tffs.o tfstk.o toplvl.o
 qchg.o: qchg.f
 qcoord.o: qcoord.f tffs.o tfstk.o toplvl.o
 qdbend.o: qdbend.f tffs.o tfloor.o tfstk.o
-qdcell (from backup).o: qdcell (from backup).f (from backup).f itfmaloc.o qdcell tfeeval.o tffs.o tfstk.o tgfun.o toplvl.o
 qdcell.o: qdcell.f itfmaloc.o tfeeval.o tffs.o tfstk.o tgfun.o toplvl.o
 qddrif.o: qddrif.f tffs.o
 qdmdia.o: qdmdia.f
 qdquad.o: qdquad.f tffs.o tfstk.o
 qdrift.o: qdrift.f tfloor.o
 qdthin.o: qdthin.f tffs.o
-qdtwis.o: qdtwis.f initb1.o tffs.o tfstk.o toplvl.o
-qgettr.o: qgettr.f tffs.o tfstk.o
+qdtwis.o: qdtwis.f initb1.o qgettr.o tffs.o tfstk.o toplvl.o
+qgettr.o: qgettr.f temw.o tffs.o tfstk.o toplvl.o
 qins.o: qins.f tffs.o tfstk.o toplvl.o
 qmdiag.o: qmdiag.f tfstk.o
 qmult.o: qmult.f initb1.o tffs.o tfstk.o toplvl.o
 qquad.o: qquad.f toplvl.o
 qtent.o: qtent.f tffs.o tfstk.o
 qthin.o: qthin.f toplvl.o
-qtwiss.o: qtwiss.f initb1.o tffs.o tfstk.o tgrot.o toplvl.o tsolvg.o
+qtwiss.o: qtwiss.f initb1.o qgettr.o teigen.o temw.o tffs.o tfstk.o tgrot.o toplvl.o tsolvg.o
 rdexpr.o: rdexpr.f tfstk.o toplvl.o
 rdkwdl.o: rdkwdl.f tfstk.o toplvl.o
 rdterm.o: rdterm.f tfstk.o toplvl.o
@@ -242,20 +241,20 @@ tbal.o: tbal.f
 tbbbrem.o: tbbbrem.f tfstk.o
 tbdecoup.o: tbdecoup.f toplvl.o
 tbend.o: tbend.f photons.o tdrift.o tffs.o tfloor.o tfstk.o toplvl.o
-tbende.o: tbende.f photons.o tbend.o tchge.o tdrife.o tffs.o tfloor.o tfstk.o toplvl.o
+tbende.o: tbende.f photons.o tbend.o tchge.o tdrife.o temw.o tffs.o tfloor.o tfstk.o toplvl.o
 tbendi.o: tbendi.f photons.o tbend.o tffs.o tfstk.o toplvl.o
-tbfrie.o: tbfrie.f tffs.o tfloor.o tfstk.o toplvl.o
+tbfrie.o: tbfrie.f temw.o tffs.o tfloor.o tfstk.o toplvl.o
 tbrad.o: tbrad.f tfstk.o toplvl.o
 tcav.o: tcav.f inc/TENT.inc inc/TEXIT.inc tffs.o tfloor.o toplvl.o txwake.o
-tcave.o: tcave.f tchge.o tdrife.o tffs.o tfloor.o tfstk.o toplvl.o
+tcave.o: tcave.f tchge.o tdrife.o temw.o tffs.o tfloor.o tfstk.o toplvl.o
 tceigen.o: tceigen.f
 tcftr.o: tcftr.f tfstk.o
-tchge.o: tchge.f tffs.o tfloor.o tfstk.o toplvl.o
-tcod.o: tcod.f tffs.o tfloor.o tfstk.o toplvl.o tsolvg.o
+tchge.o: tchge.f temw.o tffs.o tfloor.o tfstk.o toplvl.o
+tcod.o: tcod.f temw.o tffs.o tfloor.o tfstk.o toplvl.o tsolvg.o
 tconv.o: tconv.f tfloor.o toplvl.o
 tconvm.o: tconvm.f tfloor.o toplvl.o
 tcoord.o: tcoord.f tfloor.o toplvl.o
-tcoorde.o: tcoorde.f tffs.o tfloor.o toplvl.o
+tcoorde.o: tcoorde.f temw.o tffs.o tfloor.o toplvl.o
 tcorr.o: tcorr.f tffs.o tfstk.o toplvl.o
 tcsvdm.o: tcsvdm.f tfloor.o tfstk.o
 tday.o: tday.f
@@ -267,25 +266,26 @@ tdinit.o: tdinit.f
 tdjin.o: tdjin.f tfstk.o toplvl.o
 tdlat.o: tdlat.f tffs.o tfstk.o
 tdplt.o: tdplt.f
-tdrife.o: tdrife.f photons.o tdrift.o tffs.o tfloor.o toplvl.o
+tdrife.o: tdrife.f photons.o tdrift.o temw.o tfloor.o toplvl.o
 tdrift.o: tdrift.f photons.o tffs.o tfloor.o toplvl.o
 tdrwdt.o: tdrwdt.f inc/common.inc tffs.o tfloor.o tfstk.o
 tedrawf.o: tedrawf.f
 teigen.o: teigen.f tfstk.o
-temap.o: temap.f itfmaloc.o tfefun.o tffs.o tfloor.o tfstk.o tftrack.o tgrot.o toplvl.o
+temap.o: temap.f itfmaloc.o temw.o tfefun.o tffs.o tfloor.o tfstk.o tftrack.o tgrot.o toplvl.o
 temat.o: temat.f tffs.o tfstk.o
-temit.o: temit.f photons.o tcod.o teigen.o tffs.o tfloor.o tfstk.o toplvl.o tsolvg.o
-temitf.o: temitf.f tffs.o tfstk.o toplvl.o
-temits.o: temits.f tcod.o tffs.o tfstk.o tgfun.o toplvl.o tsolvg.o
+temit.o: temit.f photons.o tcod.o teigen.o temw.o tffs.o tfloor.o tfstk.o toplvl.o tsolvg.o
+temitf.o: temitf.f temw.o tffs.o tfstk.o toplvl.o
+temits.o: temits.f tcod.o temw.o tffs.o tfstk.o tgfun.o toplvl.o tsolvg.o
 temp.o: temp.f tfstk.o toplvl.o
+temw.o: temw.f itfmaloc.o teigen.o tffs.o tfstk.o toplvl.o tsolvg.o
 termes.o: termes.f tffs.o tfstk.o toplvl.o
 terror.o: terror.f tffs.o tfstk.o
 tfTclArg.o: tfTclArg.f tfconvstr.o tfstk.o tfstrbuf.o
 tfadjst.o: tfadjst.f tffs.o tfstk.o
 tfaprt.o: tfaprt.f tffs.o tfstk.o
 tfattr.o: tfattr.f tffs.o tfstk.o
-tfbeam.o: tfbeam.f tffs.o tfstk.o toplvl.o
-tfbeamline.o: tfbeamline.f initb1.o itfgeto.o tfeeval.o tffs.o tffuns.o tfstk.o toplvl.o
+tfbeam.o: tfbeam.f temw.o tffs.o tfstk.o toplvl.o
+tfbeamline.o: tfbeamline.f initb1.o itfgeto.o tfeeval.o tfefun.o tffs.o tffuns.o tfstk.o toplvl.o
 tfbessel.o: tfbessel.f gamma.o tfloor.o tfstk.o
 tfcalc.o: tfcalc.f tffs.o tfstk.o
 tfcanvasclip.o: tfcanvasclip.f tfconvstr.o tfloor.o tfstk.o tfstrbuf.o
@@ -303,11 +303,11 @@ tfecmplx.o: tfecmplx.f tfstk.o
 tfeeval.o: tfeeval.f tffuns.o tfstk.o tfstrbuf.o toplvl.o
 tfeexpr.o: tfeexpr.f tfefun.o tfstk.o
 tfefun.o: tfefun.f gamma.o itfmessage.o tfconvstr.o tfdot.o tfdset.o tfecmplx.o tfeeval.o tfeval1.o tffindroot.o tffuns.o tfloor.o tfmodule.o tfpart.o tfreplace.o tfsameq.o tfsolvemember.o tfstk.o tftable.o tftake.o toplvl.o
-tfefun1.o: tfefun1.f tfbeamline.o tffs.o tffsa.o tftrack.o
+tfefun1.o: tfefun1.f temw.o tfbeamline.o tffs.o tffsa.o tftrack.o
 tfefun2.o: tfefun2.f tfstk.o
 tfefun3ep.o: tfefun3ep.f tfeeval.o tfefun.o tfstk.o
 tfematrix.o: tfematrix.f tfstk.o
-tfemit.o: tfemit.f tffs.o tfstk.o toplvl.o
+tfemit.o: tfemit.f temw.o tffs.o tfstk.o toplvl.o
 tfepicsconstatcb.o: tfepicsconstatcb.f tfeeval.o tfsolvemember.o tfstk.o
 tfestk.o: tfestk.f itfpmat.o tfconvstr.o tfeeval.o tfefun.o tfmodule.o tfsolvemember.o tfstk.o toplvl.o
 tfetok.o: tfetok.f tfconvstr.o tffs.o tfstk.o tfstrbuf.o toplvl.o
@@ -317,7 +317,7 @@ tffamsetup.o: tffamsetup.f tfeeval.o tffs.o tffscalc.o tfstk.o toplvl.o
 tffile.o: tffile.f itfgeto.o tffs.o tffsa.o toplvl.o
 tffindroot.o: tffindroot.f gamma.o itfmaloc.o tfeeval.o tfmodule.o tfpart.o tfreplace.o tfsameq.o tfstk.o tsolvg.o
 tffs.o: tffs.f initb1.o itfmaloc.o tfefun.o tfloor.o tfstk.o toplvl.o
-tffsa.o: tffsa.f INTGRL.o initb1.o itfgeto.o tfbeamline.o tfeeval.o tffs.o tffscalc.o tffsmatch.o tfmodule.o tfsetparam.o tfshow.o tfstk.o tftype.o tgrot.o toplvl.o
+tffsa.o: tffsa.f INTGRL.o initb1.o itfgeto.o temw.o tfbeamline.o tfeeval.o tffs.o tffscalc.o tffsmatch.o tfmodule.o tfsetparam.o tfshow.o tfstk.o tftype.o tgrot.o toplvl.o
 tffscalc.o: tffscalc.f qcell.o qdcell.o tfeeval.o tffs.o tfloor.o tfstk.o toplvl.o
 tffsfreefix.o: tffsfreefix.f tffs.o tfstk.o toplvl.o
 tffsmatch.o: tffsmatch.f initb1.o qcell.o qdcell.o tfeeval.o tffindroot.o tffs.o tffscalc.o tfstk.o toplvl.o tsolvg.o
@@ -336,10 +336,10 @@ tflag.o: tflag.f tffs.o tfstk.o
 tflifetrack.o: tflifetrack.f tfstk.o
 tflogi.o: tflogi.f tffs.o
 tfloor.o: tfloor.f tfstk.o
-tfltr1.o: tfltr1.f qcell.o tffs.o
+tfltr1.o: tfltr1.f qcell.o qgettr.o tffs.o
 tfltra.o: tfltra.f tffs.o tfstk.o
 tfmap.o: tfmap.f itfdepth.o itfpmat.o tfeeval.o tfreplace.o tfstk.o
-tfmat.o: tfmat.f tffs.o tfstk.o toplvl.o
+tfmat.o: tfmat.f temw.o tffs.o tfstk.o toplvl.o
 tfmemcheck.o: tfmemcheck.f tfstk.o
 tfmodule.o: tfmodule.f tfdset.o tfeeval.o tfreplace.o tfstk.o
 tfojit.o: tfojit.f tffs.o
@@ -366,12 +366,13 @@ tfstk.o: tfstk.f
 tfstrbuf.o: tfstrbuf.f tfstk.o
 tftable.o: tftable.f tfeeval.o tfmodule.o tfstk.o
 tftake.o: tftake.f tfecmplx.o tfeeval.o tfstk.o
-tftmat.o: tftmat.f tffs.o tfstk.o
+tftmat.o: tftmat.f qgettr.o tffs.o tfstk.o
 tftrack.o: tftrack.f itfmaloc.o photons.o tffs.o tfloor.o tfstk.o toplvl.o
 tftrad.o: tftrad.f tfstk.o
 tftrak.o: tftrak.f tffs.o
 tftrb.o: tftrb.f tffs.o
 tftwiss.o: tftwiss.f itfgeto.o tfefun.o tffs.o tfreplace.o tfstk.o tgfun.o tgrot.o toplvl.o
+tftyp1.o: tftyp1.f initb1.o tffs.o tfstk.o tfstrbuf.o toplvl.o
 tftype.o: tftype.f initb1.o tffs.o tfstk.o tfstrbuf.o toplvl.o
 tfvars.o: tfvars.f tfeeval.o tffs.o tfstk.o toplvl.o
 tfvectorize.o: tfvectorize.f tfstk.o
@@ -384,21 +385,21 @@ tgrot.o: tgrot.f tffs.o tfloor.o
 thess.o: thess.f
 tinitr.o: tinitr.f
 tins.o: tins.f toplvl.o
-tinse.o: tinse.f tffs.o toplvl.o
-tintrb.o: tintrb.f gamma.o temit.o tffs.o tfloor.o tfstk.o toplvl.o
+tinse.o: tinse.f temw.o tffs.o toplvl.o
+tintrb.o: tintrb.f gamma.o temit.o temw.o tffs.o tfloor.o tfstk.o toplvl.o
 title.o: title.f toplvl.o
 tlinit.o: tlinit.f itfmaloc.o tfstk.o toplvl.o
 tltrm.o: tltrm.f tffs.o tfstk.o toplvl.o
 tlum.o: tlum.f tfstk.o
 tluma.o: tluma.f toplvl.o
-tmap.o: tmap.f tffs.o
+tmap.o: tmap.f temw.o
 tmast.o: tmast.f tffs.o tfstk.o
 tmatch.o: tmatch.f tfstk.o
 tmov.o: tmov.f
-tmulbs.o: tmulbs.f tffs.o tfstk.o toplvl.o
+tmulbs.o: tmulbs.f temw.o tffs.o tfstk.o toplvl.o
 tmuld.o: tmuld.f
-tmulta.o: tmulta.f photons.o tbend.o tchge.o tffs.o tfloor.o tfstk.o toplvl.o
-tmulte.o: tmulte.f initb1.o photons.o tdrife.o tffs.o tfloor.o tfstk.o toplvl.o tsol.o
+tmulta.o: tmulta.f photons.o tbend.o tchge.o temw.o tffs.o tfloor.o tfstk.o toplvl.o
+tmulte.o: tmulte.f initb1.o photons.o tdrife.o temw.o tffs.o tfloor.o tfstk.o toplvl.o tsol.o
 tmulti.o: tmulti.f initb1.o photons.o tffs.o tfloor.o tfstk.o toplvl.o tsol.o tsolque.o txwake.o
 tmultr.o: tmultr.f
 tnorm.o: tnorm.f
@@ -408,19 +409,19 @@ tphplt.o: tphplt.f
 tprmpt.o: tprmpt.f tffs.o tfstk.o
 tput.o: tput.f
 tputbs.o: tputbs.f
-tqente.o: tqente.f tdrift.o tffs.o tfloor.o toplvl.o
-tqfrie.o: tqfrie.f tffs.o tfstk.o toplvl.o
-tqlfre.o: tqlfre.f tffs.o toplvl.o
+tqente.o: tqente.f tdrift.o temw.o tfloor.o toplvl.o
+tqfrie.o: tqfrie.f temw.o tffs.o tfstk.o toplvl.o
+tqlfre.o: tqlfre.f temw.o tffs.o toplvl.o
 tqr.o: tqr.f tfstk.o
 tqrad.o: tqrad.f inc/TENT.inc inc/TEXIT.inc tffs.o toplvl.o
 tquad.o: tquad.f inc/TENT.inc inc/TEXIT.inc initb1.o photons.o tdrift.o tffs.o tfloor.o tfstk.o toplvl.o tsol.o
-tquade.o: tquade.f photons.o tdrife.o tffs.o tfstk.o toplvl.o tsol.o
+tquade.o: tquade.f photons.o tdrife.o temw.o tffs.o tfstk.o toplvl.o tsol.o
 tquads.o: tquads.f photons.o tffs.o tfloor.o tfstk.o toplvl.o tsol.o
-tquase.o: tquase.f photons.o tffs.o tfstk.o toplvl.o tsol.o
+tquase.o: tquase.f photons.o temw.o tffs.o tfstk.o toplvl.o tsol.o
 track.o: track.f temit.o tffs.o tffsa.o tfstk.o toplvl.o
 tracka.o: tracka.f tfeeval.o tffs.o tfstk.o toplvl.o trackd.o
 trackb.o: trackb.f tffs.o tffsa.o tfstk.o
-trackd.o: trackd.f tffs.o tfstk.o tftrack.o toplvl.o
+trackd.o: trackd.f temw.o tffs.o tfstk.o tftrack.o toplvl.o
 tracke.o: tracke.f tffs.o tffsa.o tfstk.o
 trad.o: trad.f photons.o tffs.o tfloor.o tfstk.o toplvl.o
 trade.o: trade.f tffs.o tfloor.o toplvl.o
@@ -433,29 +434,30 @@ tserad.o: tserad.f initb1.o tffs.o tfstk.o toplvl.o
 tsgeo.o: tsgeo.f initb1.o tffs.o tfloor.o tfstk.o tgrot.o toplvl.o
 tshow.o: tshow.f tffs.o tfstk.o
 tsmear.o: tsmear.f toplvl.o
-tsol.o: tsol.f initb1.o photons.o tdrift.o tffs.o tfloor.o tfstk.o toplvl.o txwake.o
-tsole.o: tsole.f initb1.o photons.o tdrife.o tffs.o tfstk.o toplvl.o
+tsol.o: tsol.f initb1.o photons.o tdrift.o temw.o tffs.o tfloor.o tfstk.o toplvl.o txwake.o
+tsole.o: tsole.f initb1.o photons.o tdrife.o temw.o tffs.o tfstk.o toplvl.o
 tsolqu.o: tsolqu.f photons.o tffs.o tfloor.o toplvl.o tsolque.o
-tsolque.o: tsolque.f photons.o tdrife.o tffs.o tfloor.o tfstk.o toplvl.o
+tsolque.o: tsolque.f photons.o tdrife.o temw.o tffs.o tfloor.o tfstk.o toplvl.o
 tsolvg.o: tsolvg.f tfloor.o tfstk.o
 tsolvm.o: tsolvm.f
 tspac.o: tspac.f tfstk.o toplvl.o
 tspect.o: tspect.f tcftr.o tfstk.o toplvl.o
 tspini.o: tspini.f tfstk.o toplvl.o
-tsteee.o: tsteee.f photons.o tbend.o tchge.o tdrife.o tffs.o tfloor.o toplvl.o
+tsteee.o: tsteee.f photons.o tbend.o tchge.o tdrife.o temw.o tffs.o tfloor.o toplvl.o
 tsteer.o: tsteer.f inc/TENT.inc inc/TEXIT.inc photons.o tbend.o tdrift.o tffs.o tfloor.o toplvl.o
 tstrad.o: tstrad.f inc/TENT.inc inc/TEXIT.inc tffs.o toplvl.o
 tsvdm.o: tsvdm.f tfloor.o tfstk.o
 tsvdm_1.o: tsvdm_1.f tfloor.o tfstk.o
 ttcav.o: ttcav.f inc/TENT.inc inc/TEXIT.inc photons.o tdrift.o tffs.o tfloor.o toplvl.o
-ttcave.o: ttcave.f tchge.o tdrife.o tffs.o toplvl.o
+ttcave.o: ttcave.f tchge.o tdrife.o temw.o tffs.o toplvl.o
 ttdr.o: ttdr.f toplvl.o
-tthine.o: tthine.f tchge.o tdrife.o tffs.o toplvl.o
+tthine.o: tthine.f tchge.o tdrife.o temw.o tffs.o toplvl.o
 ttinit.o: ttinit.f initb1.o tffs.o tfstk.o toplvl.o
 ttstat.o: ttstat.f tffs.o tfstk.o
 tturn.o: tturn.f initb1.o photons.o tdrift.o tffs.o tfloor.o tfstk.o toplvl.o txwake.o
-tturne.o: tturne.f initb1.o itfmaloc.o tdrife.o temit.o tffs.o tfloor.o tfstk.o toplvl.o
+tturne.o: tturne.f initb1.o itfmaloc.o photons.o tdrife.o temit.o temw.o tffs.o tfloor.o tfstk.o toplvl.o
 tvcorr.o: tvcorr.f tcftr.o tfstk.o
+twbuf.o: twbuf.f tffs.o
 twelm.o: twelm.f tffs.o
 twinil.o: twinil.f
 twinit.o: twinit.f

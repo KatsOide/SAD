@@ -76,7 +76,7 @@ c      use tfshare, only:tfresetsharedmap,tmunmapp
       character*(MAXPNAME+8) name
       character*16 autofg
       character*20 str
-      integer*4 irtc,nc,isp0,nrpt(maxrpt),irptp(maxrpt)
+      integer*4 irtc,nc,nrpt(maxrpt),irptp(maxrpt)
       real*8 chi0(3),trdtbl(3,6),df(maxcond)
       logical*4 err,new,cmd,open98,abbrev,ftest,
      $     frefix,exist,init,expnd,chguse,visit,byeall,geocal0,busy

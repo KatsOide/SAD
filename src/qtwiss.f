@@ -18,6 +18,7 @@
       use ffs_pointer, only:elatt,idelc,direlc,idtypec,idvalc,
      $     tsetfringepe
       use tffitcode
+      use tparastat,only:tpara
       use sad_main
       use ffs_seg
       use sad_basics
@@ -29,8 +30,7 @@
       integer*4 ip0,l1,i,l,ip1,ip,ltyp,
      $     j,mfr,itgetfpe,k,ibb,ibg,ntfun,ipa,irtc
       integer*8 le,lp,ld
-      real*8 ,intent(inout):: twiss(nlat*(2*ndim+1),ntwissfun),
-     $     cod(6)
+      real*8 ,intent(inout):: twiss(nlat*(2*ndim+1),ntwissfun),cod(6)
       real*8 ,parameter ::epschop=1.d-30
       real*8 ,intent(out):: tr(4,5)
       real*8 trans(4,5),rxy(4,5),trans6(6,6),
@@ -397,6 +397,15 @@ c     $             kxx,irtc)
      $           cmp%value(ky_DZ_COORD),cmp%value(ky_CHI1_COORD),
      $           cmp%value(ky_CHI2_COORD),cmp%value(ky_CHI3_COORD),
      1           cmp%value(ky_DIR_COORD) == 0.d0,coup)
+            go to 20
+
+          case (icBEAM)
+            if(.not. cmp%update)then
+              call tpara(cmp)
+            endif
+            call qbbstrhl(trans,cod,
+     $           cmp%value(ky_AX_BEAM:ky_BSTRL_BEAM),
+     $           cmp%value(p_PARAM_BEAM:p_PARAM_BEAM+nblist-1),coup)
             go to 20
 
           case default
@@ -983,21 +992,24 @@ c        write(*,'(a,i5,1p10g12.4)')'qcod ',it,r,r0,cod(1:4),dcod(1:4)
 
       subroutine qtwissfracgeo(ftwiss,gv,l,fr,cgeo,over)
       use tfstk
+      use gettr
       use ffs
       use ffs_pointer
       use tffitcode
-      use temw, only:etwiss2ri,tfetwiss,iaez
+      use temw
       use geolib
       use sad_basics
+      use eigen
+      use solv
       implicit none
       type (sad_descriptor) dsave(kwMAX)
       type (sad_comp) , pointer :: cmp
       integer*4 , intent(in)::l
-      integer*4 nvar,le,irtc,ibg,ibb
+      integer*4 nvar,le,irtc,ibg,ibb,ltyp
       real*8 , intent(in)::fr
       real*8 , intent(out)::ftwiss(ntwissfun),gv(3,4)
       real*8 trans(6,6),cod(6),gr,sgr,sgr2,gr1,
-     $     tw1(ntwissfun),beam(21),srot(3,9),rt1
+     $     tw1(ntwissfun),tw2(ntwissfun),beam(21),srot(3,9),rt1
       logical*4 , intent(in)::cgeo
       logical*4 , intent(out)::over
       logical*4 sol,rt,chg,cp0,normal
@@ -1014,32 +1026,51 @@ c        write(*,'(a,i5,1p10g12.4)')'qcod ',it,r,r0,cod(1:4),dcod(1:4)
         levele=levele+1
         call qfracsave(l,dsave,nvar,.true.)
         call compelc(l,cmp)
-        call qfracseg(cmp,cmp,0.d0,fr,chg,irtc)
-        if(irtc /= 0)then
-          call tffserrorhandle(l,irtc)
-        else
-          tw1=twiss(l,0,1:ntwissfun)
-          cod=tw1(mfitdx:mfitddp)
-          trans=tinv6(etwiss2ri(tw1,normal))
-          call tfbndsol(l,ibg,ibb)
-          if(ibg > 0)then
-            if(rt)then
-              rt1=1.d0+(tw1(mfitddp)+twiss(l+1,0,mfitddp))*.5d0
-            else
-              rt1=1.d0
-            endif
-            call tsole1(trans,cod,beam,srot,l,rt1,.true.,.true.)
+        ltyp=idtype(cmp%id)
+        if(ltyp /= icBEAM)then
+          call qfracseg(cmp,cmp,0.d0,fr,chg,irtc)
+          if(irtc /= 0)then
+            call tffserrorhandle(l,irtc)
           else
-            call tturne1(trans,cod,beam,srot,
-     $           iaez,0,
-     $           .false.,sol,rt,.true.,l,l)
+            tw1=twiss(l,0,1:ntwissfun)
+            cod=tw1(mfitdx:mfitddp)
+            trans=tinv6(etwiss2ri(tw1,normal))
+            call tfbndsol(l,ibg,ibb)
+            if(ibg > 0)then
+              if(rt)then
+                rt1=1.d0+(tw1(mfitddp)+twiss(l+1,0,mfitddp))*.5d0
+              else
+                rt1=1.d0
+              endif
+              call tsole1(trans,cod,beam,srot,l,rt1,.true.,.true.)
+            else
+              call tturne1(trans,cod,beam,srot,iaez,0,.false.,sol,rt,.true.,l,l)
+            endif
           endif
-        endif
-        if(cgeo)then
-          gv=tfgeo1s(l)
-        endif
-        if(chg)then
-          call qfracsave(l,dsave,nvar,.false.)
+          if(cgeo)then
+            gv=tfgeo1s(l)
+          endif
+          if(chg)then
+            call qfracsave(l,dsave,nvar,.false.)
+          endif
+        else
+          tw1=twiss(l,  0,1:ntwissfun)
+          tw2=twiss(l+1,0,1:ntwissfun)
+          cod=tw1(mfitdx:mfitddp)+(tw2(mfitdx:mfitddp)-tw1(mfitdx:mfitddp))*fr
+          call qgettru6(tw1,tw2,0.d0,0.d0,0.d0,trans,l,l+1,.false.,.false.,.false.)
+c          write(*,*)'twiss-fracgeo',l,fr
+c          write(*,'(1p6g12.4)')transpose(trans)
+c          write(*,'(1p10g12.4)')tw1
+c          w=tfpowermatr(trans,fr)
+c          write(*,*)'w: '
+c          write(*,'(1p6g12.4)')transpose(w)
+c          write(*,'(1p6g12.4)')etwiss2ri(tw1,normal)
+c          write(*,'(1p6g12.4)')tinv6(etwiss2ri(tw1,normal))
+c          write(*,*)normal
+          trans=matmul(tfpowermatr(trans,fr),tinv6(etwiss2ri(tw1,normal)))
+c          trans=tfpowermatr(trans,fr)
+c          write(*,*)'trans: '
+c          write(*,'(1p6g15.7)')transpose(trans)
         endif
         le=itfdownlevel()
         if(trpt)then

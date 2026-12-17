@@ -5,8 +5,7 @@
       integer*4 i,j,k,i1,i2,it
       complex*16 ,intent(inout):: ca(ndim,n)
       complex*16 ,intent(out):: cw(n,n),ceig(n)
-      complex*16 cs,cc,ccs,ccc,
-     $     cpk,cr,cp,cu,cd,ctr,cdet,csqr,c1,c2
+      complex*16 cs,cc,ccs,ccc,cpk,cr,cp,cu,cd,ctr,cdet,csqr,c1,c2
       real*8 a,w,xc,xs,xp
       cw=(0.d0,0.d0)
       do i=1,n

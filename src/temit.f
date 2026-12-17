@@ -102,8 +102,7 @@ c      enddo
 c     $     ,tw(ntwissfun)
       logical*4 ,intent(out):: stab
       logical*4 ,intent(in):: plot,calem0
-      logical*4 pri,calem,calcodr,rt,radpol0,intpri,econv,
-     $     inical,postcal
+      logical*4 pri,calem,calcodr,rt,radpol0,intpri,econv,inical,postcal
       it=0
       trf0=0.d0
       vcalpha=1.d0
@@ -163,13 +162,14 @@ c     $     tw(mfitax:mfitny)/[1d0,1d0,m_2pi,1d0,1d0,m_2pi]
           call tinitr12(trans)
           call srotinit(srot)
           call tsetr0(trans,cod,0.d0,0.d0)
-          if(econv)then
-            call tturne(trans,cod,beam,srot,iae,
-     1           plot .and. .not. postcal,.false.,rt,.false.)
-          else
-            call tturne(trans,cod,beam,srot,iaez,
-     1           .false.,.false.,rt,.false.)
-          endif
+          call tturne(trans,cod,beam,srot,iae,plot .and. econv,.false.,rt,.false.)
+c          if(econv)then
+c            call tturne(trans,cod,beam,srot,iae,
+c     1           plot .and. .not. postcal,.false.,rt,.false.)
+c            call tturne(trans,cod,beam,srot,iae,plot,.false.,rt,.false.)
+c          else
+c            call tturne(trans,cod,beam,srot,iaez,.false.,.false.,rt,.false.)
+c          endif
           if(trpt)then
             do i=1,12
               trans(:,i)=gr*trans(:,i)
@@ -180,6 +180,7 @@ c     $     tw(mfitax:mfitny)/[1d0,1d0,m_2pi,1d0,1d0,m_2pi]
           call tecalc(trans,cod,beam,beamn,beamp,
      $         emitn,emitp,btr,srot,srot1,
      $         rx,rd,sps,spm,params,ceig,dc,cd,stab,calem,lfno)
+c          write(*,'(a,l2,1p10g12.4)')'inical ',econv,rx(3:4,3:4),ceig(3:4)
           inical=.false.
         endif
         if(pri)then
@@ -189,8 +190,7 @@ c     $     tw(mfitax:mfitny)/[1d0,1d0,m_2pi,1d0,1d0,m_2pi]
           intpri=.false.
         endif
         if(calcodr .and. .not. stab .and. intra)then
-          write(lfno,*)
-     $         'Skip intrabeam because of unstable.'
+          write(lfno,*)'Skip intrabeam because of unstable.'
         elseif(.not. econv)then
           call tintraconv(lfno,it,emitn,beam,dc,pri,iret)
 c          if(plot)then
@@ -208,22 +208,28 @@ c          endif
             cycle converge
           case (4)
             econv=.true.
-            postcal=.true.
+            inical=.true.
+c           postcal=.true.
+            postcal=.false.
             cycle converge
           end select
         endif
         exit converge
       enddo converge
-      if(plot .and. postcal)then
-        call tinitr12(trans)
-        cod=codin
-        beam(1:21)=merge(beamin,emitp,trpt)
-        beam(22:42)=0.d0
-        call srotinit(srot)
-        call tturne(trans,cod,beam,srot,iae,.true.,.false.,rt,.false.)
-      endif
-      if(iae%iamat .eq. 0)then
-        if(beamplt .and. plot .and. charge .lt. 0.d0)then
+c      if(plot .and. postcal)then
+c        call tinitr12(trans)
+c        cod=codin
+c        beam(1:21)=merge(beamin,emitp,trpt)
+c        beam(22:42)=0.d0
+c        call srotinit(srot)
+c        call tturne(trans,cod,beam,srot,iae,.true.,.false.,rt,.false.)
+c        call tecalc(trans,cod,beam,beamn,beamp,
+c     $       emitn,emitp,btr,srot,srot1,
+c     $       rx,rd,sps,spm,params,ceig,dc,cd,stab,calem,lfno)
+c        write(*,'(a,l2,1p10g12.4)')'postcal ',rx(3:4,3:4),ceig(3:4)
+c      endif
+      if(iae%iamat == 0)then
+        if(beamplt .and. plot .and. charge < 0.d0)then
           beamsize=-beamsize
         endif
       else
@@ -288,7 +294,8 @@ c      write(*,'(a,1p4G15.7)')'tecalc-0 ',beam(1),beam(3),beam(6),beam(10)
         ri=tinv6(r)
       endif
 c      write(*,'(a,1p12g10.2)')'tecalc-ceig ',ceig
-c      write(*,'(1p6g12.4)')r
+c      write(*,'(1p6g12.4)')transpose(rx)
+c      write(*,'(1p6g12.4)')transpose(r)
       dceig=ceig-ceig0
       dc=sum(abs(dceig))
       cc(1:5:2)=ceig(1:5:2)
@@ -325,9 +332,9 @@ c      write(*,'(1p6g12.4)')r
         bh=0.d0
       endif
       call setparams(params,cod)
-      stab=(abs(dble(cd(4))) .lt. 1.d-6
-     $     .and. abs(dble(cd(5))) .lt. 1.d-6
-     1     .and. abs(dble(cd(6))) .lt. 1.d-6) .and. fndcod
+      stab=(abs(dble(cd(4))) < 1.d-6
+     $     .and. abs(dble(cd(5))) < 1.d-6
+     1     .and. abs(dble(cd(6))) < 1.d-6) .and. fndcod
       params(ipnx:ipnz)=imag(cd(4:6))/m_2pi
       params(iptwiss:iptwiss+ntwissfun-1)=tfetwiss(ri,cod,.true.)
       if(.not. calem .and. .not. trpt)then
@@ -587,7 +594,7 @@ c      write(*,'(1p10g12.4)')spt
       type (sad_dlist), pointer :: klx2,klx
       type (sad_rlist), pointer :: klx1d,klx1l
       integer*4 ,parameter ::itmax=100
-      real*8 ,parameter ::resib=3.d-6,dcmin=1.d-6
+      real*8 ,parameter ::resib=5.d-5,dcmin=3.d-4
       integer*8 kax,kax1,kax1d,kax1l,kax2
       integer*4 ,intent(in):: lfno
       integer*4 ,intent(inout):: it
@@ -610,12 +617,12 @@ c      write(*,'(1p10g12.4)')spt
         iret=3
         return
       else
-c        write(*,'(a,1p5G15.7)')'intraconv-1 ',eemx,eemy,eemz,emz0,coumin
         emmin=(eemx+eemy)*coumin
         eemx=max(emmin,eemx)
         eemy=max(emmin,eemy)
         eemz=max(emz0*0.1d0,eemz)
-        if(eemx .le. 0.d0 .or. eemy .le. 0.d0 .or. eemz .le. 0.d0)then
+c        write(*,'(a,1p5G15.7)')'intraconv-1 ',eemx,eemy,eemz,emz0,coumin
+        if(eemx <= 0.d0 .or. eemy <= 0.d0 .or. eemz <= 0.d0)then
           write(lfno,'(2a,/,a,1p3g15.7,a,i5/)')
      $         ' Negative emittance, ',
      $         'No intrabeam/space charge calculation:',
@@ -628,28 +635,26 @@ c        write(*,'(a,1p5G15.7)')'intraconv-1 ',eemx,eemy,eemz,emz0,coumin
           de=(1.d0-emx0/eemx)**2+
      1         (1.d0-emy0/eemy)**2+(1.d0-emz0/eemz)**2
           demin=min(de,demin)
-          if(it .ge. 20)then
-            if(it .eq. 20)then
-              write(*,*)' Poor convergence... '
-              write(*,*)
-     $     '     EMITX          EMITY          EMITZ           conv'
+          if(it >= 20)then
+            if(it == 20)then
+              write(lfno,*)' Poor convergence... '
+              write(lfno,*)'     EMITX          EMITY          EMITZ       conv(EMIT)     conv(eigen)'
+              write(lfno,'(1p5g15.7/)')eemx,eemy,eemz,de,dc
             endif
-c            write(*,'(1p4G15.7)')eemx,eemy,eemz,de
           endif
         endif
       endif
- 7301 if(it > 1 .and. dc .lt. dcmin
-     $     .and. de .lt. resib .or. it > itmax)then
+ 7301 if(it > 1 .and. dc < dcmin
+     $     .and. de < resib .or. it > itmax)then
         pri=lfno > 0
         if(.not. trpt)then
-          if(de .ge. resib .or. dc .ge. dcmin)then
-            write(*,*)' Intrabeam/space charge convergence failed.'
-            write(*,*)
+          if(de >= resib .or. dc >= dcmin)then
+            write(*,'(a,1pg12.4,a,1pg12.4/)')' Intrabeam/space charge convergence failed. EMIT: ',de,', eigen: ',dc
           elseif(intra .and. .not. caltouck)then
             de=resib*1.01d0
             go to 7301
           endif
-          if(itoul .eq. 0)then
+          if(itoul == 0)then
             itoul=ktfsymbolz('TouschekTable',13)-4
           endif
           tf=rclassic**2*pbunch*sqrt(pi)/h0*omega0/2.d0/pi/p0*h0
@@ -702,7 +707,7 @@ c            endif
  9104           format(
      1               ' Momentum acceptance:  ',5(f8.1,2x),'  %')
                 do i=1,5
-                  if(5*iii+i .le. ntouckl)then
+                  if(5*iii+i <= ntouckl)then
                     tt=touckl(5*iii+i)*tf
                   else
                     tt=0.d0
@@ -744,15 +749,19 @@ c            endif
             endif
           endif
         endif
-        iret=4
+        if(intra)then
+          iret=4
+        else
+          iret=3
+        endif
         call rsetgl1('EMITXC',eemx)
         call rsetgl1('EMITYC',eemy)
         call rsetgl1('EMITZC',eemz)
         return
       else
-        caltouck=intra .and. de .lt. resib*10.d0 .and. .not. trpt
+        caltouck=intra .and. de < resib*10.d0 .and. .not. trpt
         pri=.false.
-        if(.not.trpt)then
+        if(.not. trpt)then
           if(calint)then
             if(intra)then
               rx=eintrb(emx0,eemx,emxr)/eemx
@@ -763,7 +772,7 @@ c            endif
               eemy=eemy*rr
               eemz=eemz*rr
             elseif(emx0 /= 0.d0)then
-              if(it .ge. 20)then
+              if(it >= 20)then
                 emxmax=min(max(eemx,emx0),emxmax)
                 emxmin=max(min(eemx,emx0),emxmin)
                 eemx=sqrt(emxmax*emxmin)
@@ -877,7 +886,7 @@ c     $         sqrt(emitn(15)*emitn(21)-emitn(20)**2)
       do it=1,itmax
         em=em+(y1-em)/(em**3+2.d0*a)*em**3
         y1=emr+a/em**2
-        if(abs(y1-em) .lt. eps*em)then
+        if(abs(y1-em) < eps*em)then
           eintrb=min(100.d0*em0,max(emr,y1,0.01d0*em0))
           return
         endif

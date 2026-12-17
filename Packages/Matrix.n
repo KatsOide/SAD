@@ -9,7 +9,7 @@ With[{mineps=1e-12},
         LinearSolveReal[a,b,e]]]];
 
   LinearSolveComplex1[a_,b_,e_]:=Module[
-    {re=Re[a],im=Im[a],rb=Re[b],ib=Im[b],s,l,s1},
+    {re=Re[a],im=Im[a],rb=Re[b],ib=Im[b],s,l},
     If[Length[Dimensions[b]]==1,
       s=LinearSolveReal[
         Join[MapThread[Join,{re,-im}],MapThread[Join,{im,re}]],
@@ -20,7 +20,8 @@ With[{mineps=1e-12},
         Join[MapThread[Join,{re,-im}],MapThread[Join,{im,re}]],
         MapThread[Join,{rb,ib}],e];
       l=Length[s[[1]]]/2;
-      Map[(s1=Partition[#,l];Complex[s1[[1]],s1[[2]]])&,s]]];
+      Transpose[(Complex@@Partition[#,l])&/@s]]];
+!      Map[(s1=Partition[#,l];Complex[s1[[1]],s1[[2]]])&,s]]];
 
   LinearSolveComplex2[a_,b_,e_]:=Module[{s,re=Re[b],im=Im[b]},
     If[Length[Dimensions[b]]==1,
@@ -36,9 +37,11 @@ With[{mineps=1e-12},
       {Take[m,l],Take[Transpose[m],l]}]];
     {1/Join[r,Table[1,{lm-l}]],Join[r,Table[1,{wm-l}]]}];
 
-  Inverse[m_,opt___]:=Module[{{r1,r2}=MatrixBalance[m],
-    e=Max[Tolerance/.Override[{opt},Tolerance->mineps],mineps]},
-    Transpose[LinearSolve[((r2*#)&/@m)*r1,DiagonalMatrix[r1],Tolerance->e]]*r2];
+!  Inverse[m_,opt___]:=Module[{{r1,r2}=MatrixBalance[m],
+!    e=Max[Tolerance/.Override[{opt},Tolerance->mineps],mineps]},
+!    Transpose[LinearSolve[((r2*#)&/@m)*r1,DiagonalMatrix[r1],Tolerance->e]]*r2];
+  Inverse[m_,opt___]:=Module[{{u,wi,v}=SingularValues[m,opt]},
+    Transpose[v].DiagonalMatrix[wi].u];
 
   SingularValues[a_,opt___]:=Module[
     {{e,inv,sort}={Tolerance,Inverse,Sort}
@@ -51,10 +54,36 @@ With[{mineps=1e-12},
         Reverse[Sort[Thread[{w,u,v}]]]]];
       {u,w,v},
       SingularValues1[a,e,inv]]];
+
+  EigenDecomp[a_]:=Module[{{v,u}=Eigensystem[a]},
+    u=Transpose[u];
+    {u,v,Inverse[u],~ComplexQ[a]}];
+
+  PowerMatrix[a_,exp_,re_:1]:=Module[{{v,u}=Eigensystem[a],ui},
+    ui=Inverse[u=(#/Sqrt[#.Conjugate[#]])&/@u];
+    If[re,
+!      Re[Transpose[LinearSolve[u,Transpose[DiagonalMatrix[v^exp].u],Tolerance->1e-8]]],
+      Re[Transpose[ui.DiagonalMatrix[v^exp].u]],
+      Transpose[ui.DiagonalMatrix[v^exp].u]]
+    ];
+
+  SymplecticPower[m_,exp_]:=Module[{{v,u}=Eigensystem[m],xu,xv,i,ve},
+    u00=u=(#/Sqrt[#.Conjugate[#]])&/@u;
+    xv=Re[DiagonalMatrix[ve00=ve=v^exp]];
+    xu=Re[ut=u];
+    Do[If[ComplexQ[ve[[i]]],
+      xv[[i,i+1]]= Im[[ve[[i]]]];
+      xv[[i+1,i]]=-Im[[ve[[i]]]];
+      xu[[i+1]]=Im[ut[[i]]]],
+      {i,Length[m]-1,2}];
+    xv00=xv;
+    xu00=xu;
+    xu.xv.Inverse[xu]];
+ 
   ];
 
 Protect[LinearSolve,LinearSolveComplex1,LinearSolveComplex2,
-  SingularValues,Inverse,MatrixBalance];
+  SingularValues,Inverse,MatrixBalance,EigenDecomp,PowerMatrix];
 
 With[{f=#},
   f[a_Real,$Matrix[l_,x_]]^:=$Matrix[l,f[a,x]];

@@ -58,11 +58,11 @@ c          write(*,'(1p6g15.7)')(trans(i,1:6),i=1,6),cod
               klist(iae%iacod+l+1)=ktflist+ktfcopy1(iacodl)
             endif
           endif
-          if(codplt)then
+c          if(codplt)then
             call tsetetwiss(trans,cod,beam,0,l+1,idp)
             if(irad > 6 .and. beamplt)then
               beamsize(:,l+1)=beam
-            endif
+c            endif
           endif
           if(calint .and. iae%iabmi .ne. 0)then
             if(iabmilz == 0)then
