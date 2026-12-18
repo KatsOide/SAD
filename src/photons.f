@@ -130,7 +130,7 @@
       real*8 ,intent(in):: xi,pxi,yi,pyi,dp,ppx,ppy,p1,h1,ds,rho
       integer*4 irtc
       integer*8 kp
-      real*8 cod(6),dpa(3),pxir,pzi,pyir,gv(3,4),gv1(3,4),fr,pp,
+      real*8 cod(6),dpa(3),pxir,pyir,gv(3,4),gv1(3,4),fr,pp,
      $     thu,thv,xi30,xi1,xi2,xi3,c1,c2,s1,s2,ppx1,ppy1
       real*8 ,parameter :: frmin=1.d-12
       associate(l=>pcvt%l,cost=>pcvt%cost,sint=>pcvt%sint,al=>pcvt%al,
@@ -161,8 +161,10 @@ c      endif
 c      if(fr > 0.18d0 .and. fr < 0.2d0)then
 c        write(*,'(a,1p10g12.4)')'phrec-0 ',gv1(:,4),gv(:,4),fr,ds
 c      endif
-      pzi=1.d0+pxy2dpz(cod(2),cod(4))
-      dpa=dp*matmul(gv1(:,1:3),[cod(2),cod(4),pzi])
+ccc     These 2 lines are double counting the photon angle !!! Dec. 18, 2026, pointed out by S. Terui
+c      pzi=1.d0+pxy2dpz(cod(2),cod(4))
+c      dpa=dp*matmul(gv1(:,1:3),[cod(2),cod(4),pzi])
+      dpa=dp*gv1(:,3)
       c1=( cost*ppx1+sint*ppy1)/pp
       s1=(-sint*ppx1+cost*ppy1)/pp
       c2=(c1-s1)*(c1+s1)
