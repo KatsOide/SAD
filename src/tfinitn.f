@@ -218,6 +218,8 @@ c          call tfresetsharedmap()
         elseif(ktastk(isp) == ktfoper+mtfnull)then
 c          call tfresetsharedmap()
           call exit(0)
+        else
+          call exit(-1)
         endif
       endif
       kx%k=ktfoper+mtfnull
@@ -989,5 +991,6 @@ c      i=itfunaloc('TclSetResult',1036,1,map,ieval,0)
       i=itfunaloc('MapParticles',1048,3,map,ieval,0)
       i=itfunaloc('UnmapParticles',1049,2,map,ieval,0)
       i=itfunaloc('FFSCalc',1050,0,map,ieval,0)
+      i=itfunaloc('GetTwiss',1051,2,map,ieval,0)
       return
       end

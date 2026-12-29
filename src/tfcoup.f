@@ -24,7 +24,7 @@
         call termes('Missing coefficient for COUP_LE.',' ')
         go to 9000
       endif
-      comp=index(ele1,'.') .gt. 0
+      comp=index(ele1,'.') > 0
       kk1=ielm(ele1,exist)
       k1=iele1(kk1)
       if(.not. exist)then
@@ -39,8 +39,7 @@
         go to 9000
       endif
       k2=iele1(kk2)
-      if(idtypec(kk1) /=
-     $     idtypec(kk2))then
+      if(idtypec(kk1) /= idtypec(kk2))then
         call termes('Different types of element to COUP_LE.',' ')
         go to 9000
       endif
@@ -132,27 +131,31 @@ c        call tfsetcmp(v*errk(1,kk1)*co,cmp,ival(k1))
       use tffitcode
       use tfcsi,only:ipoint
       implicit none
-      integer*4 next,i,j
+      integer*4 next,i,j,le,lenw
       character*(MAXPNAME+16) ele,name
-      logical*4 mat,temat
+      logical*4 mat,temat,comp
  1    call peekwdp(ele,next)
       if(ele == ' ')then
         return
       endif
+      le=lenw(ele)
+      comp=index(ele(1:le),'.')
       mat=.false.
       do i=1,nlat-1
         if(.not. mat)then
-          if(.not. temat(i,name,ele))cycle
+          if(.not. temat(i,name,ele(1:le)))then
+            cycle
+          endif
           mat=.true.
           ipoint=next
         endif
         j=icomp(i)
         if(j /= nelvx(iele1(i))%klp)then
-          if(temat(i,name,ele))then
+          if(temat(i,name,ele(1:le)))then
             icomp(i)=nelvx(iele1(i))%klp
             couple(i)=1.d0
           elseif(nelvx(iele1(j))%klp /= j)then
-            if(temat(j,name,ele))then
+            if(temat(j,name,ele(1:le)))then
               call tfdecoupcomp(i)
             endif
           endif

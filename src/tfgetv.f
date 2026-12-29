@@ -174,7 +174,9 @@ c          rlist(latt(ii)+ivi)=vx*errk(1,ii)
               call tfree(ktfaddr(cmpd%dvalue(ivi)))
             endif
             cmpd%value(ivi)=vx
-            if(.not. vcomp)then
+            if(vcomp)then
+              call tfuntouch(i,ivi)
+            else
               call tftouch(i,ivi)
               isp=isp+1
               itastk(1,isp)=i

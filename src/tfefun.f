@@ -898,7 +898,7 @@ c          klr%dbody(2:n+1)=kl%dbody(1:n)
       if(ktfnonlistq(ktastk(isp1+1),kl1))then
         go to 9010
       endif
-      if(narg .le. 1)then
+      if(narg <= 1)then
         if(narg == 1)then
           kx=dtastk(isp1+1)
           irtc=0
@@ -1267,7 +1267,7 @@ c      include 'DEBUG.inc'
           if(dble(ks) /= vy) then
             go to 5000
           endif
-          if(ks .le. 0.or. ks > nslots)then
+          if(ks <= 0.or. ks > nslots)then
             go to 5000
           endif
         elseif(ky%k /= ktfoper+mtfnull)then
@@ -2028,7 +2028,7 @@ c              call tfdeval(isp1,sad_loc(symd%sym%loc),kx,0,.false.,euv,irtc)
       k1=dtastk(isp1)
       narg=isp-isp1
       if(ktfoperq(k1,ka1))then
-        if(ka1 .le. mtfend)then
+        if(ka1 <= mtfend)then
           go to 6000
         endif
         if(narg == 0)then
@@ -2097,16 +2097,16 @@ c              Gamm HgU  HgPQ HPQR PLog Beta HLcP LchP BerB
      $       ),id
 c
         if(id > 0)then
-          if(id .le. 2000)then
+          if(id <= 2000)then
             kx=tfefun1(isp1,id,.true.,irtc)
             go to 6900
-          elseif(id .le. 3000) then
+          elseif(id <= 3000) then
             call tfefun2(isp1,id,k,kx,irtc)
             go to 6900
-          elseif(id .le. 4000) then
+          elseif(id <= 4000) then
             call tfefun3ep(isp1,id,kx,irtc)
             go to 6900
-          elseif(id .le. 5000) then
+          elseif(id <= 5000) then
             call tfefunctbl8(isp1,id,kx,irtc)
             go to 6900
           endif
@@ -2306,8 +2306,7 @@ c
         endif
         go to 6900
  420    if(narg == 1)then
-          kx=tfeintf(dabs,ccdabs,k,
-     $         .false.,-dinfinity,dinfinity,irtc)
+          kx=tfeintf(dabs,ccdabs,k,.false.,-dinfinity,dinfinity,irtc)
         else
           go to 6811
         endif
@@ -3298,7 +3297,7 @@ c        go to 6001
           kx=tfeval1(dtastk(isp1+1),dtastk(isp),mtfcomplex,irtc)
           go to 6900
         case default
-          if(iaf .le. mtfend)then
+          if(iaf <= mtfend)then
             go to 7000
           endif
           irtc=itfmessage(999,'General::invop',' ')
@@ -3405,7 +3404,7 @@ c                dtastk(isp2+3:isp2+isp-isp1+1)=dtastk(isp1+2:isp)
         endif
         go to 6800
       elseif(ktfstringq(k1))then
-        if(narg .le. 0 .or. narg > 2)then
+        if(narg <= 0 .or. narg > 2)then
           go to 6800
         elseif(ktfnonrealq(ktastk(isp)) .or.
      $         ktfnonrealq(ktastk(isp1+1)))then
@@ -3478,11 +3477,11 @@ c                dtastk(isp2+3:isp2+isp-isp1+1)=dtastk(isp1+2:isp)
         endif
       elseif(irtc == irtcabort .and. rlist(ierrorgen) == 0.d0)then
         irtc=itfmessage(999,'General::abort',' ')
-      elseif(irtc .le. irtcret)then
+      elseif(irtc <= irtcret)then
         rlist(ierrorgen)=1.d0
       endif
       if(rlist(ierrorgen) /= 0.d0)then
-        if(irtc .le. irtcret)then
+        if(irtc <= irtcret)then
           call tfcatchreturn(modethrow,kx,irtc)
 c          write(*,*)'tfcheck-1 ',modethrow,irtc
         endif
@@ -4214,7 +4213,7 @@ c            dtastk(isp0+i)=merge(list%dbody(i),dlist(kai+j),kai == ktfref)
       if(ktfoperq(k1,ka1))then
         id=iget_fun_id(ka1)
         if(ka1 > mtfend .and.
-     $       id > 999 .and. id .le. 2000)then
+     $       id > 999 .and. id <= 2000)then
           kx=tfefun1(isp1,id,.false.,irtc)
           if(irtc == 0 .and. tfrefq(kx))then
           else

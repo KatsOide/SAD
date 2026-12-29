@@ -52,7 +52,7 @@ c      write(*,*)'csinit ',lfni,ipoint,lrecl,ibcloc,buffer(1:1)
       implicit none
       character*(*) ,intent(in):: string
       lenw=index(string,' ')-1
-      if(lenw .lt. 0)then
+      if(lenw < 0)then
         lenw=len(string)
       endif
       return
@@ -224,7 +224,7 @@ c      parameter (ioff=ichar('A')-ichar('a'))
       integer*4 i
       if(istart .gt. 0)then
         do i=istart,l
-          if(string(i:i) .ne. ch)then
+          if(string(i:i) /= ch)then
             notchar1=i
             return
           endif
@@ -241,7 +241,7 @@ c      parameter (ioff=ichar('A')-ichar('a'))
       integer*4 i
       if(istart .gt. 0)then
         do i=istart,len(string)
-          if(string(i:i) .ne. ' ')then
+          if(string(i:i) /= ' ')then
             notspace=i
             return
           endif

@@ -31,8 +31,9 @@ c
      $ky_AX_DRFT=5,
      $ky_AY_DRFT=6,
      $ky_RAD_DRFT=7,
+     $ky_PHOTON_DRFT=8,
 c
-     $ky_MAX_DRFT=8,
+     $ky_MAX_DRFT=9,
 cc for STeering
 c                         number of parameters
 c  for bend
@@ -66,8 +67,9 @@ c
      $ky_LRAD_BEND=27,
      $ky_CHI2_BEND=28,
      $ky_DZ_BEND=29,
+     $ky_PHOTON_BEND=30,
 c
-     $ky_MAX_BEND=30,
+     $ky_MAX_BEND=31,
      $     p_L_BEND=ky_MAX_BEND+1,
      $     p_PSI1_BEND=p_L_BEND+1,
      $     p_PSI2_BEND=p_PSI1_BEND+1,
@@ -114,7 +116,8 @@ c     ky_DK1_QUAD=3,
      $ky_F2K1F_QUAD=22,
      $ky_F1K1B_QUAD=23,
      $ky_F2K1B_QUAD=24,
-     $ky_MAX_QUAD=25,
+     $ky_PHOTON_QUAD=25,
+     $ky_MAX_QUAD=26,
 c     $     p_SQRTK_QUAD=ky_MAX_QUAD+1,
 c     $     p_COSTHETA_QUAD=p_SQRTK_QUAD+1,
 c     $     p_SINTHETA_QUAD=p_COSTHETA_QUAD+1,
@@ -141,8 +144,9 @@ c
      $ky_AY_THIN=12,
      $ky_LDEV_THIN=13,
      $ky_LRAD_THIN=14,
+     $ky_PHOTON_THIN=15,
 c
-     $ky_MAX_THIN=15,
+     $ky_MAX_THIN=16,
      $     p_COSTHETA_THIN=ky_MAX_THIN+1,
      $     p_SINTHETA_THIN=p_COSTHETA_THIN+1,
      $     p_THETA_THIN=p_SINTHETA_THIN+1,
@@ -237,7 +241,8 @@ c
      $ky_F1K1B_MULT=83,
      $ky_F2K1B_MULT=84,
      $ky_DVOLT_MULT=85,
-     $     ky_PROF_MULT=86,
+     $ky_PHOTON_MULT=86,
+     $ky_PROF_MULT=87,
 c
      $ky_MAX_MULT=ky_PROF_MULT+1,
      $     p_L_MULT=ky_MAX_MULT+1,
@@ -317,7 +322,8 @@ c  for solenoid
      $ky_FRIN_SOL=19,
      $ky_RAD_SOL=20,
      $ky_FL_SOL=21,
-     $ky_MAX_SOL=22,
+     $ky_PHOTON_SOL=22,
+     $ky_MAX_SOL=23,
      $     p_R11_SOL=ky_MAX_SOL+1,
      $     p_R12_SOL=p_R11_SOL+1,
      $     p_R13_SOL=p_R12_SOL+1,
@@ -384,8 +390,9 @@ c
      $ky_AY_TCAV=15,
      $ky_LDEV_TCAV=16,
      $ky_RAD_TCAV=17,
+     $ky_PHOTON_TCAV=18,
 c
-     $ky_MAX_TCAV=18,
+     $ky_MAX_TCAV=19,
 cc for MAP
      $ky_L_MAP=1,
      $ky_MAX_MAP=2,
@@ -921,6 +928,7 @@ c
        kytbl(kwR56  ,0)=sethtb('R56      ',icKWRD,kwR56 )
        kytbl(kwR66  ,0)=sethtb('R66      ',icKWRD,kwR66 )
        kytbl(kwRAD ,0)=sethtb('DISRAD  ',icKWRD,kwRAD )
+       kytbl(kwPHOTON,0)=sethtb('DISPHOTON  ',icKWRD,kwPHOTON )
        kytbl(kwCHRO,0)=sethtb('ACHROMA ',icKWRD,kwCHRO)
        kytbl(kwFRIN,0)=sethtb('DISFRIN ',icKWRD,kwFRIN)
        kytbl(kwF1  ,0)=sethtb('F1      ',icKWRD,kwF1  )
@@ -998,6 +1006,7 @@ c
       kytbl(kwAX,icDRFT)=ky_AX_DRFT
       kytbl(kwAY,icDRFT)=ky_AY_DRFT
       kytbl(kwRAD,icDRFT)=ky_RAD_DRFT
+      kytbl(kwPHOTON,icDRFT)=ky_PHOTON_DRFT
 c
       kytbl(kwMAX,icDRFT)=ky_MAX_DRFT
 cc for STeering
@@ -1014,6 +1023,7 @@ c  for bend
       kytbl(kwROT,icBEND)=ky_ROT_BEND
 c     kytbl(kwTILT,icBEND)=ky_TILT_BEND
       kytbl(kwRAD,icBEND)=ky_RAD_BEND
+      kytbl(kwPHOTON,icBEND)=ky_PHOTON_BEND
       kytbl(kwK1,icBEND)=ky_K1_BEND
       kytbl(kwDX,icBEND)=ky_DX_BEND
       kytbl(kwDY,icBEND)=ky_DY_BEND
@@ -1050,6 +1060,7 @@ c     kytbl(kwDK1,icQUAD)=ky_DK1_QUAD
       kytbl(kwDX,icQUAD)=ky_DX_QUAD
       kytbl(kwDY,icQUAD)=ky_DY_QUAD
       kytbl(kwRAD,icQUAD)=ky_RAD_QUAD
+      kytbl(kwPHOTON,icQUAD)=ky_PHOTON_QUAD
       kytbl(kwCHRO,icQUAD)=ky_CHRO_QUAD
       kytbl(kwFRIN,icQUAD)=ky_FRIN_QUAD
       kytbl(kwF1,icQUAD)=ky_F1_QUAD
@@ -1088,6 +1099,7 @@ c     kytbl(kwDK2,i)=ky_DK2_THIN
         kytbl(kwDX,i)=ky_DX_THIN
         kytbl(kwDY,i)=ky_DY_THIN
         kytbl(kwRAD,i)=ky_RAD_THIN
+        kytbl(kwPHOTON,i)=ky_PHOTON_THIN
         kytbl(kwFRIN,i)=ky_FRIN_THIN
         kytbl(kwCOUPLE,i)=ky_COUPLE_THIN
         kytbl(kwINDX,i)=ky_INDX_THIN
@@ -1118,6 +1130,7 @@ c  for MULT
       kytbl(kwROT,icMULT)=ky_ROT_MULT
       kytbl(kwEPS,icMULT)=ky_EPS_MULT
       kytbl(kwRAD,icMULT)=ky_RAD_MULT
+      kytbl(kwPHOTON,icMULT)=ky_PHOTON_MULT
       kytbl(kwFRIN,icMULT)=ky_FRIN_MULT
       kytbl(kwF1,icMULT)=ky_F1_MULT
       kytbl(kwF2,icMULT)=ky_F2_MULT
@@ -1254,6 +1267,7 @@ c  for solenoid
       kytbl(kwCOUPLE,icSOL)=ky_COUPLE_SOL
       kytbl(kwFRIN,icSOL)=ky_FRIN_SOL
       kytbl(kwRAD,icSOL)=ky_RAD_SOL
+      kytbl(kwPHOTON,icSOL)=ky_PHOTON_SOL
       kytbl(kwFL,icSOL)=ky_FL_SOL
       kytbl(kwMAX,icSOL)=ky_MAX_SOL
       kytbl(kwNPARAM,icSOL)=p_NPARAM_SOL

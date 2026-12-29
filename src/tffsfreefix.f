@@ -6,7 +6,7 @@
       use tffitcode
       use mackw
       use tfcsi,only:ipoint
-      use tflinepcom, only:tftouch
+      use tflinepcom, only:tftouch,tfuntouch
       implicit none
       integer*8 kal
       integer*4 nvar,l,ifany,
@@ -51,8 +51,7 @@
           else
 c     Note: Skip no-head multiple elements
 c     *     klp(iele1(k)) == k if singlet or head of multipole elements
-            if(nelvx(iele1(k))%klp /= k .or.
-     $           .not. tmatch(pnamec(k),word))then
+            if(nelvx(iele1(k))%klp /= k .or. .not. tmatch(pnamec(k),word))then
               cycle LOOP_K_2
             endif
             ivck=0
@@ -97,8 +96,7 @@ c     *     klp(iele1(k)) == k if singlet or head of multipole elements
           kk=iele1(k)
           if(iv == 0)then
             if(nelvx(kk)%ival == 0)then
-              call termes('Can''t use as variable ',
-     $             pnamec(k))
+              call termes('Can''t use as variable ',pnamec(k))
               return
             endif
           endif
@@ -168,9 +166,9 @@ c     *     klp(iele1(k)) == k if singlet or head of multipole elements
      $               name1(1:lenw(name1))//' .')
               endif
             else
+              call tftouch(kk,ivi)
               do jj=1,nlat-1
-                if(nelvx(iele1(jj))%klp == k
-     $               .and. icomp(jj) /= k)then
+                if(nelvx(iele1(jj))%klp == k .and. icomp(jj) /= k)then
 c     `jj' is same family but different master with `k',
 c     where klp(iele1(k)) == k
                   call elnameK(jj,name)
@@ -185,7 +183,9 @@ c     where klp(iele1(k)) == k
             nvevx(i)%valvar2=nvevx(i)%valvar
           else
             nvevx(i)%valvar2=nvevx(i)%valvar
-            if(.not. comp)then
+            if(comp)then
+              call tfuntouch(kk,ivi)
+            else
               call tftouch(kk,ivi)
             endif
           endif

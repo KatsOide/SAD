@@ -1,8 +1,12 @@
-      subroutine qgettr(trans1,k1,k2,idp,disp,fold)
+      module gettr
       use tfstk
       use ffs
       use ffs_pointer
       use tffitcode
+      
+      contains
+
+      subroutine qgettr(trans1,k1,k2,idp,disp,fold)
       implicit none
       integer*4 ,intent(in):: k1,k2,idp
       real*8 ,intent(inout):: trans1(4,5)
@@ -20,13 +24,10 @@ c      enddo
 
       subroutine qgettru(utwiss1,utwiss2,amux,amuy,
      $     trans1,k1,k2,disp,fold,trpt1)
-      use ffs
-      use ffs_pointer
-      use tffitcode
       implicit none
       integer*4 k1,k2
       real*8 ,intent(in):: utwiss1(*),utwiss2(*),amux,amuy
-      real*8 ,intent(inout):: trans1(4,5)
+      real*8 ,intent(out):: trans1(4,5)
       real*8 trans(4,5)
       logical*4 ,intent(in):: disp,fold,trpt1
       real*8 sqrtb1,sqrtb2,dpsi1,cospsi,sinpsi,gr,
@@ -142,3 +143,48 @@ c      sinpsi=sin(dpsi1)
       endif
       return
       end
+
+      subroutine qgettru6(utwiss1,utwiss2,amux,amuy,amuz,
+     $     trans1,k1,k2,disp,fold,trpt1)
+      use temw, only:etwiss2ri
+      use sad_basics
+      implicit none
+      integer*4 ,intent(in):: k1,k2
+      real*8 ,intent(in):: utwiss1(ntwissfun),utwiss2(ntwissfun),amux,amuy,amuz
+      real*8 ,intent(out):: trans1(6,6)
+      real*8 trans(6,6),ri(6,6),ro(6,6)
+      logical*4 ,intent(in):: disp,fold,trpt1
+      real*8 cx,sx,cy,sy,cz,sz,dmux,dmuy,dmuz
+      logical*4 normal
+      ri=etwiss2ri(utwiss1,normal)
+      ro=etwiss2ri(utwiss2,normal)
+      dmux=utwiss2(mfitnx)-utwiss1(mfitnx)
+      dmuy=utwiss2(mfitny)-utwiss1(mfitny)
+      dmuz=utwiss2(mfitnz)-utwiss1(mfitnz)
+      cx=cos(dmux)
+      sx=sin(dmux)
+      cy=cos(dmuy)
+      sy=sin(dmuy)
+      cz=cos(dmuz)
+      sz=sin(dmuz)
+      trans=0.d0
+      trans(1,1)=cx
+      trans(1,2)=sx
+      trans(2,1)=-sx
+      trans(2,2)=cx
+      trans(3,3)=cy
+      trans(3,4)=sy
+      trans(4,3)=-sy
+      trans(4,4)=cy
+      trans(5,5)=cz
+      trans(5,6)=sz
+      trans(6,5)=-sz
+      trans(6,6)=cz
+      trans1=matmul(tinv6(ro),matmul(trans,ri))
+      if(trpt1)then
+        write(*,*)'qgettr6--Not implemented.'
+      endif
+      return
+      end
+
+      end module gettr

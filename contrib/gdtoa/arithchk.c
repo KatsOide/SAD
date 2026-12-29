@@ -25,34 +25,33 @@ THIS SOFTWARE.
 /* Try to deduce arith.h from arithmetic properties. */
 
 #include <stdio.h>
+#include <inttypes.h>
 
- static int dalign;
- typedef struct
-Akind {
-	char *name;
-	int   kind;
-	} Akind;
+static int dalign;
+typedef struct
+    Akind {
+	const char *name;
+	int kind;
+} Akind;
 
- static Akind
-IEEE_8087	= { "IEEE_8087", 1 },
-IEEE_MC68k	= { "IEEE_MC68k", 2 },
-IBM		= { "IBM", 3 },
-VAX		= { "VAX", 4 },
-CRAY		= { "CRAY", 5};
+static const Akind IEEE_8087  = { "IEEE_8087", 1 };
+static const Akind IEEE_MC68k = { "IEEE_MC68k", 2 };
 
- static Akind *
-Lcheck(void)
+static const Akind *Lcheck(void)
 {
 	union {
 		double d;
-		long L[2];
-		} u;
+		int32_t L[2];
+	} u;
 	struct {
 		double d;
-		long L;
-		} x[2];
+		int32_t L;
+	} x[2];
 
-	if (sizeof(x) > 2*(sizeof(double) + sizeof(long)))
+	if (sizeof(double) != 2 * sizeof(int32_t))
+		return NULL;
+
+	if (sizeof(x) > 2 * (sizeof(double) + sizeof(int32_t)))
 		dalign = 1;
 	u.L[0] = u.L[1] = 0;
 	u.d = 1e13;
@@ -60,124 +59,53 @@ Lcheck(void)
 		return &IEEE_MC68k;
 	if (u.L[1] == 1117925532 && u.L[0] == -448790528)
 		return &IEEE_8087;
-	if (u.L[0] == -2065213935 && u.L[1] == 10752)
-		return &VAX;
-	if (u.L[0] == 1267827943 && u.L[1] == 704643072)
-		return &IBM;
-	return 0;
-	}
+	return NULL;
+}
 
- static Akind *
-icheck(void)
-{
-	union {
-		double d;
-		int L[2];
-		} u;
-	struct {
-		double d;
-		int L;
-		} x[2];
-
-	if (sizeof(x) > 2*(sizeof(double) + sizeof(int)))
-		dalign = 1;
-	u.L[0] = u.L[1] = 0;
-	u.d = 1e13;
-	if (u.L[0] == 1117925532 && u.L[1] == -448790528)
-		return &IEEE_MC68k;
-	if (u.L[1] == 1117925532 && u.L[0] == -448790528)
-		return &IEEE_8087;
-	if (u.L[0] == -2065213935 && u.L[1] == 10752)
-		return &VAX;
-	if (u.L[0] == 1267827943 && u.L[1] == 704643072)
-		return &IBM;
-	return 0;
-	}
-
-char *emptyfmt = "";	/* avoid possible warning message with printf("") */
-
- static Akind *
-ccheck(void)
-{
-	union {
-		double d;
-		long L;
-		} u;
-	long Cray1;
-
-	/* Cray1 = 4617762693716115456 -- without overflow on non-Crays */
-	Cray1 = printf(emptyfmt) < 0 ? 0 : 4617762;
-	if (printf(emptyfmt, Cray1) >= 0)
-		Cray1 = 1000000*Cray1 + 693716;
-	if (printf(emptyfmt, Cray1) >= 0)
-		Cray1 = 1000000*Cray1 + 115456;
-	u.d = 1e13;
-	if (u.L == Cray1)
-		return &CRAY;
-	return 0;
-	}
-
- static int
-fzcheck(void)
+static int fzcheck(void)
 {
 	double a, b;
 	int i;
 
 	a = 1.;
 	b = .1;
-	for(i = 155;; b *= b, i >>= 1) {
+	for (i = 155;; b *= b, i >>= 1) {
 		if (i & 1) {
 			a *= b;
 			if (i == 1)
 				break;
-			}
 		}
+	}
 	b = a * a;
 	return b == 0.;
-	}
+}
 
- int
-main(void)
+int main(void)
 {
-	Akind *a = 0;
-	int Ldef = 0;
+	const Akind *a = NULL;
 	FILE *f;
 
-#ifdef WRITE_ARITH_H	/* for Symantec's buggy "make" */
+#ifdef WRITE_ARITH_H		/* for Symantec's buggy "make" */
 	f = fopen("arith.h", "w");
 	if (!f) {
 		printf("Cannot open arith.h\n");
 		return 1;
-		}
+	}
 #else
 	f = stdout;
 #endif
 
-	if (sizeof(double) == 2*sizeof(long))
+	if (!a)
 		a = Lcheck();
-	else if (sizeof(double) == 2*sizeof(int)) {
-		Ldef = 1;
-		a = icheck();
-		}
-	else if (sizeof(double) == sizeof(long))
-		a = ccheck();
 	if (a) {
 		fprintf(f, "#define %s\n#define Arith_Kind_ASL %d\n",
 			a->name, a->kind);
-		if (Ldef)
-			fprintf(f, "#define Long int\n#define Intcast (int)(long)\n");
 		if (dalign)
 			fprintf(f, "#define Double_Align\n");
-		if (sizeof(char*) == 8)
-			fprintf(f, "#define X64_bit_pointers\n");
-#ifndef NO_LONG_LONG
-		if (sizeof(long long) < 8)
-#endif
-			fprintf(f, "#define NO_LONG_LONG\n");
 		if (a->kind <= 2 && fzcheck())
 			fprintf(f, "#define Sudden_Underflow\n");
 		return 0;
-		}
+	}
 	fprintf(f, "/* Unknown arithmetic */\n");
 	return 1;
-	}
+}

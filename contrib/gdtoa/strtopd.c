@@ -31,16 +31,13 @@ THIS SOFTWARE.
 
 #include "gdtoaimp.h"
 
- int
-#ifdef KR_headers
-strtopd(s, sp, d) char *s; char **sp; double *d;
-#else
-strtopd(CONST char *s, char **sp, double *d)
-#endif
+int strtopd(const char *s, char **sp, double *d)
 {
-	static FPI fpi0 = { 53, 1-1023-53+1, 2046-1023-53+1, 1, SI };
-	ULong bits[2];
-	Long exp;
+	static FPI fpi0 =
+	    { 53, 1 - 1023 - 53 + 1, 2046 - 1023 - 53 + 1, 1, SI,
+      0 /*unused */  };
+	uint32_t bits[2];
+	int32_t exp;
 	int k;
 #ifdef Honor_FLT_ROUNDS
 #include "gdtoa_fltrnds.h"
@@ -49,6 +46,6 @@ strtopd(CONST char *s, char **sp, double *d)
 #endif
 
 	k = strtodg(s, sp, fpi, &exp, bits);
-	ULtod((ULong*)d, bits, exp, k);
+	ULtod((uint32_t *) d, bits, exp, k);
 	return k;
-	}
+}

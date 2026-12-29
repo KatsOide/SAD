@@ -25,7 +25,7 @@
         if(.not. allocated(toucke))then
           allocate(toucke(ntouckl,nlat))
         endif
-        if(size(toucke, 2) .lt. nlat)then
+        if(size(toucke, 2) < nlat)then
           deallocate(toucke)
           allocate(toucke(ntouckl,nlat))
         endif
@@ -50,11 +50,11 @@ c     trf0=-(cod(5)+z0)*0.5d0
           else
             trf0=merge(merge((asinz(u0*pgev/vceff))/wrfeff,
      $           (pi-asinz(u0*pgev/vceff))/wrfeff,
-     $           trans(5,6) .lt. 0.d0),(.5*pi)/wrfeff,
+     $           trans(5,6) < 0.d0),(.5*pi)/wrfeff,
      $           vceff .gt. u0*pgev)
             trf0=merge(-mod(-trf0+0.5d0*alambdarf,alambdarf),
      $           mod(trf0-0.5d0*alambdarf,alambdarf),
-     $           trf0 .lt. 0.d0)+alambdarf*0.5d0
+     $           trf0 < 0.d0)+alambdarf*0.5d0
           endif
         endif
         call RsetGL1('DTSYNCH',trf0)
@@ -70,8 +70,7 @@ c     trf0=-(cod(5)+z0)*0.5d0
       return
       end
 
-      subroutine tturneg(trans,cod,beam,srot,fbound,
-     $     iae,plot,rt,optics)
+      subroutine tturneg(trans,cod,beam,srot,fbound,iae,plot,rt,optics)
       use touschek_table
       use tfstk
       use tffitcode
@@ -144,6 +143,7 @@ c      endif
       use tmacro
       use sad_main
       use temw, only:calint,iaemit,iaez,beamplt
+      use tparastat, only:tpara
       use sad_basics
       use maloc,only:tfl2m
       implicit none
@@ -198,7 +198,7 @@ c     $           beamsize(21,nlat)
 c          endif
         endif
       else
-        if(ls .lt. fbound%le)then
+        if(ls < fbound%le)then
           call tturne1(trans,cod,beam,srot,
      $         iae,idp,plot,sol,rt,optics,
      $         ls,fbound%le-1)
@@ -340,6 +340,7 @@ c     below is incorrect for fra <> 0
       use ffs, only: gettwiss,limitcod
       use ffs_pointer
       use ffs_flag
+      use tparastat, only:tpara
       use tmacro
       use sad_main
       use tfcsi, only:icslfno
@@ -394,7 +395,7 @@ c     below is incorrect for fra <> 0
           endif
         endif
         if(sol)then
-          sol=l .lt. ke
+          sol=l < ke
           alid=0.d0
           bmaccum=.false.
           go to 1010
@@ -594,8 +595,7 @@ c              rtaper=(1.d0-dp0+cod(6))
      $         cmp%value(ky_ROT_THIN),.false.)
 
         case(icSOL)
-          call tsole(trans,cod,beam,srot,l,ke,sol,
-     1         iae,idp,plot,rt)
+          call tsole(trans,cod,beam,srot,l,ke,sol,iae,idp,plot,rt)
           alid=0.d0
 
         case (icST)
@@ -671,6 +671,14 @@ c            call tmultr(trans,trans1,6)
      $         cmp%value(ky_CHI2_COORD),cmp%value(ky_CHI3_COORD),
      1         cmp%value(ky_DIR_COORD) == 0.d0)
 
+        case(icBEAM)
+          if(.not. cmp%update)then
+            call tpara(cmp)
+          endif
+          call bbstrhle(trans,cod,beam,srot,
+     $         cmp%value(ky_AX_BEAM:ky_BSTRL_BEAM),
+     $         cmp%value(p_PARAM_BEAM:p_PARAM_BEAM+nblist-1))
+
         case default
         end select
  1010   continue
@@ -724,7 +732,7 @@ c      call tfmemcheckprint('tturne-end1',0,.true.,irtc)
       phi0=0.d0
       do l=2,nlat
         twiss(l,idp,m)=twiss(l,idp,m)+phi0
-        if(twiss(l,idp,m)+toln .lt. twiss(l-1,idp,m))then
+        if(twiss(l,idp,m)+toln < twiss(l-1,idp,m))then
           phi0=phi0+pi2
           twiss(l,idp,m)=twiss(l,idp,m)+pi2
         endif
@@ -808,10 +816,10 @@ c      call tfmemcheckprint('tturne-end1',0,.true.,irtc)
         else
           twi(mfitnx)=merge(twiss(l0,idp,mfitnx)+twi(mfitnx)+pi2,
      $         twiss(l0,idp,mfitnx)+twi(mfitnx),
-     $         twi(mfitnx) .lt. -toln)
+     $         twi(mfitnx) < -toln)
           twi(mfitny)=merge(twiss(l0,idp,mfitny)+twi(mfitny)+pi2,
      $         twiss(l0,idp,mfitny)+twi(mfitny),
-     $         twi(mfitny) .lt. -toln)
+     $         twi(mfitny) < -toln)
           twi(mfitnz)=twiss(l0,idp,mfitnz)+twi(mfitnz)
         endif
         twiss(l,idp,1:ntwissfun)=twi
@@ -1031,5 +1039,95 @@ c        p1=h1-1.d0/(sqrt(h1**2-1.d0)+h1)
         enddo
       enddo
       nanm=.false.
+      return
+      end
+
+      subroutine bbstrhle(trans,cod,beam,srot,p_in,blist)
+      use tspin
+      use kradlib, only:tradke
+      use kyparam
+      use ffs
+      use ffs_pointer
+      use temw
+      use sad_basics
+      implicit none
+      integer*4, parameter :: np=13
+      real*8 ,intent(inout):: trans(6,12),cod(6),beam(42),srot(3,9)
+      real*8 ,intent(in):: p_in(ky_MAX_BEAM-1),blist(nblist)
+      real*8 x(np),px(np),y(np),py(np),z(np),g(np),dv(np),spx(np),spy(np),spz(np),flag(np)
+      real*8 p,pa,ax,bx,ay,by,sigx,sigy,sigz1,sige1,xa,emx1,emy1,emz1,bz,p1,
+     $     fact(3),dc(3),dd(6),trans1(6,6)
+      if(.not. bbopt .or. p_in(ky_SLI_BEAM) <= 0.d0)then
+        return
+      endif
+      p=1.d0+cod(6)
+      x=cod(1)
+      px=cod(2)/p
+      y=cod(3)
+      py=cod(4)/p
+      z=cod(5)
+      g=cod(6)
+      dv=0.d0
+      ax=p_in(ky_AX_BEAM)
+      bx=p_in(ky_BX_BEAM)
+      ay=p_in(ky_AY_BEAM)
+      by=p_in(ky_BY_BEAM)
+      emx1=p_in(ky_EMIX_BEAM)
+      emy1=p_in(ky_EMIY_BEAM)
+      sigz1=p_in(ky_SIGZ_BEAM)
+      sige1=p_in(ky_DP_BEAM)
+      xa=p_in(ky_XANGLE_BEAM)
+      emz1=sigz1*sige1;
+      bz=sigz1**2/emz1;
+      sigx=sqrt(bx*emx1)
+      sigy=sqrt(by*emy1)
+      pa=max(1.d0,xa*sigz1/sigx)
+      fact=0.1d0/(/pa,pa,pa**2/)
+      dc=(/sigx,sigy,sigz1/)*fact
+      dd=(/dc(1),dc(1)/bx,dc(2),dc(2)/by,dc(3),dc(3)/bz/)
+      x (2) = x(2) +dd(1)
+      px(3) =px(3) +dd(2)
+      y (4) = y(4) +dd(3)
+      py(5) =py(5) +dd(4)
+      z (6) = z(6) +dd(5)
+      g (7) = g(7) +dd(6)
+      x (8) = x(8) -dd(1)
+      px(9) =px(9) -dd(2)
+      y (10)= y(10)-dd(3)
+      py(11)=py(11)-dd(4)
+      z (12)= z(12)-dd(5)
+      g (13)= g(13)-dd(6)
+      call beambeam(np,x,px,y,py,z,g,dv,spx,spy,spz,p_in,blist,1)
+      px=px*(1.d0+g)
+      py=py*(1.d0+g)
+      cod=(/x(1),px(1),y(1),py(1),z(1),g(1)/)
+      trans1(1,:)=( x(2:7)- x(8:13))*.5d0/dd
+      trans1(2,:)=(px(2:7)-px(8:13))*.5d0/dd
+      trans1(3,:)=( y(2:7)- y(8:13))*.5d0/dd
+      trans1(4,:)=(py(2:7)-py(8:13))*.5d0/dd
+      trans1(5,:)=( z(2:7)- z(8:13))*.5d0/dd
+      trans1(6,:)=( g(2:7)- g(8:13))*.5d0/dd
+      trans1=tsymp(trans1)
+      call tmultr(trans,trans1,irad)
+      call tmulbs(beam,trans1,.false.)
+      return
+      end
+
+      subroutine qbbstrhl(trans,cod,p_in,blist,coup)
+      use kyparam
+      use ffs
+      use ffs_pointer
+      use sad_basics
+      implicit none
+      real*8 ,intent(inout):: cod(6)
+      real*8 ,intent(out):: trans(4,5)
+      real*8 ,intent(in):: p_in(ky_MAX_BEAM-1),blist(nblist)
+      logical*4 ,intent(out):: coup
+      real*8 trans6(6,12),beam(42),srot(3,9)
+      call tinitr(trans6)
+      call bbstrhle(trans6,cod,beam,srot,p_in,blist)
+      call qcopymat(trans,trans6,.false.)
+      coup=trans(1,3) /= 0.d0 .or. trans(1,4) /= 0.d0 .or.
+     $     trans(2,3) /= 0.d0 .or. trans(2,4) /= 0.d0
       return
       end

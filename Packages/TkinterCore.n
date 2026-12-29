@@ -60,7 +60,7 @@ PkgConfig$DefaultList["Tkinter"->Join[
       "Font:Symbol"->"symbol",
       Null[]},
     "Xft",	{
-      "Font:SansSerif"->"Arial",
+      "Font:SansSerif"->"Helvetica",
       "Font:Serif"->"Times",
       "Font:Fixed"->"Mono",
       "Font:Terminal"->"Mono",

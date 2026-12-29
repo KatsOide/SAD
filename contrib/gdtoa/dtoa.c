@@ -61,7 +61,7 @@ THIS SOFTWARE.
  *	   guarantee that the floating-point calculation has given
  *	   the correctly rounded result.  For k requested digits and
  *	   "uniformly" distributed input, the probability is
- *	   something like 10^(k-15) that we must resort to the Long
+ *	   something like 10^(k-15) that we must resort to the int32_t
  *	   calculation.
  */
 
@@ -72,115 +72,103 @@ THIS SOFTWARE.
 #define Rounding Flt_Rounds
 #endif
 
- char *
-dtoa
-#ifdef KR_headers
-	(d, mode, ndigits, decpt, sign, rve)
-	double d; int mode, ndigits, *decpt, *sign; char **rve;
-#else
-	(double d, int mode, int ndigits, int *decpt, int *sign, char **rve)
+char *dtoa(double d0, int mode, int ndigits, int *decpt, int *sign, char **rve) {
+	/*     Arguments ndigits, decpt, sign are similar to those
+	   of ecvt and fcvt; trailing zeros are suppressed from
+	   the returned string.  If not null, *rve is set to point
+	   to the end of the return value.  If d is +-Infinity or NaN,
+	   then *decpt is set to 9999.
+
+	   mode:
+	   0 ==> shortest string that yields d when read in
+	   and rounded to nearest.
+	   1 ==> like 0, but with Steele & White stopping rule;
+	   e.g. with IEEE P754 arithmetic , mode 0 gives
+	   1e23 whereas mode 1 gives 9.999999999999999e22.
+	   2 ==> max(1,ndigits) significant digits.  This gives a
+	   return value similar to that of ecvt, except
+	   that trailing zeros are suppressed.
+	   3 ==> through ndigits past the decimal point.  This
+	   gives a return value similar to that from fcvt,
+	   except that trailing zeros are suppressed, and
+	   ndigits can be negative.
+	   4,5 ==> similar to 2 and 3, respectively, but (in
+	   round-nearest mode) with the tests of mode 0 to
+	   possibly return a shorter string that rounds to d.
+	   With IEEE arithmetic and compilation with
+	   -DHonor_FLT_ROUNDS, modes 4 and 5 behave the same
+	   as modes 2 and 3 when FLT_ROUNDS != 1.
+	   6-9 ==> Debugging modes similar to mode - 4:  don't try
+	   fast floating-point estimate (if applicable).
+
+	   Values of mode other than 0-9 are treated as mode 0.
+
+	   Sufficient space is allocated to the return value
+	   to hold the suppressed trailing zeros.
+	 */
+
+#ifdef MULTIPLE_THREADS
+	ThInfo *TI = 0;
 #endif
-{
- /*	Arguments ndigits, decpt, sign are similar to those
-	of ecvt and fcvt; trailing zeros are suppressed from
-	the returned string.  If not null, *rve is set to point
-	to the end of the return value.  If d is +-Infinity or NaN,
-	then *decpt is set to 9999.
-
-	mode:
-		0 ==> shortest string that yields d when read in
-			and rounded to nearest.
-		1 ==> like 0, but with Steele & White stopping rule;
-			e.g. with IEEE P754 arithmetic , mode 0 gives
-			1e23 whereas mode 1 gives 9.999999999999999e22.
-		2 ==> max(1,ndigits) significant digits.  This gives a
-			return value similar to that of ecvt, except
-			that trailing zeros are suppressed.
-		3 ==> through ndigits past the decimal point.  This
-			gives a return value similar to that from fcvt,
-			except that trailing zeros are suppressed, and
-			ndigits can be negative.
-		4,5 ==> similar to 2 and 3, respectively, but (in
-			round-nearest mode) with the tests of mode 0 to
-			possibly return a shorter string that rounds to d.
-			With IEEE arithmetic and compilation with
-			-DHonor_FLT_ROUNDS, modes 4 and 5 behave the same
-			as modes 2 and 3 when FLT_ROUNDS != 1.
-		6-9 ==> Debugging modes similar to mode - 4:  don't try
-			fast floating-point estimate (if applicable).
-
-		Values of mode other than 0-9 are treated as mode 0.
-
-		Sufficient space is allocated to the return value
-		to hold the suppressed trailing zeros.
-	*/
-
 	int bbits, b2, b5, be, dig, i, ieps, ilim, ilim0, ilim1,
-		j, j1, k, k0, k_check, leftright, m2, m5, s2, s5,
-		spec_case, try_quick;
-	Long L;
+	    j, j1 = 0, k, k0, k_check, leftright, m2, m5, s2, s5,
+	    spec_case, try_quick;
+	int32_t L;
 #ifndef Sudden_Underflow
 	int denorm;
-	ULong x;
+	uint32_t x;
 #endif
 	Bigint *b, *b1, *delta, *mlo, *mhi, *S;
-	double d2, ds, eps;
+	U d, d2, eps, eps1;
+	double ds;
 	char *s, *s0;
 #ifdef SET_INEXACT
 	int inexact, oldinexact;
 #endif
-#ifdef Honor_FLT_ROUNDS /*{*/
+#ifdef Honor_FLT_ROUNDS		/*{ */
 	int Rounding;
-#ifdef Trust_FLT_ROUNDS /*{{ only define this if FLT_ROUNDS really works! */
+#ifdef Trust_FLT_ROUNDS		/*{{ only define this if FLT_ROUNDS really works! */
 	Rounding = Flt_Rounds;
-#else /*}{*/
+#else				/*}{ */
 	Rounding = 1;
-	switch(fegetround()) {
-	  case FE_TOWARDZERO:	Rounding = 0; break;
-	  case FE_UPWARD:	Rounding = 2; break;
-	  case FE_DOWNWARD:	Rounding = 3;
-	  }
-#endif /*}}*/
-#endif /*}*/
+	switch (fegetround()) {
+	case FE_TOWARDZERO:
+		Rounding = 0;
+		break;
+	case FE_UPWARD:
+		Rounding = 2;
+		break;
+	case FE_DOWNWARD:
+		Rounding = 3;
+	}
+#endif				/*}} */
+#endif				/*} */
 
 #ifndef MULTIPLE_THREADS
 	if (dtoa_result) {
 		freedtoa(dtoa_result);
-		dtoa_result = 0;
-		}
+		dtoa_result = NULL;
+	}
 #endif
-
-	if (word0(d) & Sign_bit) {
+	d.d = d0;
+	if (word0(&d) & Sign_bit) {
 		/* set sign for everything, including 0's and NaNs */
 		*sign = 1;
-		word0(d) &= ~Sign_bit;	/* clear sign bit */
-		}
-	else
+		word0(&d) &= ~Sign_bit;	/* clear sign bit */
+	} else
 		*sign = 0;
 
-#if defined(IEEE_Arith) + defined(VAX)
-#ifdef IEEE_Arith
-	if ((word0(d) & Exp_mask) == Exp_mask)
-#else
-	if (word0(d)  == 0x8000)
-#endif
-		{
+	if ((word0(&d) & Exp_mask) == Exp_mask) {
 		/* Infinity or NaN */
 		*decpt = 9999;
-#ifdef IEEE_Arith
-		if (!word1(d) && !(word0(d) & 0xfffff))
-			return nrv_alloc("Infinity", rve, 8);
-#endif
-		return nrv_alloc("NaN", rve, 3);
-		}
-#endif
-#ifdef IBM
-	dval(d) += 0; /* normalize */
-#endif
-	if (!dval(d)) {
+		if (!word1(&d) && !(word0(&d) & 0xfffff))
+			return nrv_alloc("Infinity", rve, 8 MTb);
+		return nrv_alloc("NaN", rve, 3 MTb);
+	}
+	if (!dval(&d)) {
 		*decpt = 1;
-		return nrv_alloc("0", rve, 1);
-		}
+		return nrv_alloc("0", rve, 1 MTb);
+	}
 
 #ifdef SET_INEXACT
 	try_quick = oldinexact = get_inexact();
@@ -190,35 +178,31 @@ dtoa
 	if (Rounding >= 2) {
 		if (*sign)
 			Rounding = Rounding == 2 ? 0 : 2;
-		else
-			if (Rounding != 2)
-				Rounding = 0;
-		}
+		else if (Rounding != 2)
+			Rounding = 0;
+	}
 #endif
 
-	b = d2b(dval(d), &be, &bbits);
+	b = d2b(dval(&d), &be, &bbits MTb);
 #ifdef Sudden_Underflow
-	i = (int)(word0(d) >> Exp_shift1 & (Exp_mask>>Exp_shift1));
+	i = (int)(word0(&d) >> Exp_shift1 & (Exp_mask >> Exp_shift1));
 #else
-	if (( i = (int)(word0(d) >> Exp_shift1 & (Exp_mask>>Exp_shift1)) )!=0) {
+	if ((i =
+	     (int)(word0(&d) >> Exp_shift1 & (Exp_mask >> Exp_shift1))) != 0) {
 #endif
-		dval(d2) = dval(d);
-		word0(d2) &= Frac_mask1;
-		word0(d2) |= Exp_11;
-#ifdef IBM
-		if (( j = 11 - hi0bits(word0(d2) & Frac_mask) )!=0)
-			dval(d2) /= 1 << j;
-#endif
+		dval(&d2) = dval(&d);
+		word0(&d2) &= Frac_mask1;
+		word0(&d2) |= Exp_11;
 
-		/* log(x)	~=~ log(1.5) + (x-1.5)/1.5
-		 * log10(x)	 =  log(x) / log(10)
-		 *		~=~ log(1.5)/log(10) + (x-1.5)/(1.5*log(10))
-		 * log10(d) = (i-Bias)*log(2)/log(10) + log10(d2)
+		/* log(x)       ~=~ log(1.5) + (x-1.5)/1.5
+		 * log10(x)      =  log(x) / log(10)
+		 *              ~=~ log(1.5)/log(10) + (x-1.5)/(1.5*log(10))
+		 * log10(&d) = (i-Bias)*log(2)/log(10) + log10(&d2)
 		 *
-		 * This suggests computing an approximation k to log10(d) by
+		 * This suggests computing an approximation k to log10(&d) by
 		 *
 		 * k = (i - Bias)*0.301029995663981
-		 *	+ ( (d2-1.5)*0.289529654602168 + 0.176091259055681 );
+		 *      + ( (d2-1.5)*0.289529654602168 + 0.176091259055681 );
 		 *
 		 * We want k to be too large rather than too small.
 		 * The error in the first-order Taylor series approximation
@@ -233,54 +217,48 @@ dtoa
 		 */
 
 		i -= Bias;
-#ifdef IBM
-		i <<= 2;
-		i += j;
-#endif
 #ifndef Sudden_Underflow
 		denorm = 0;
-		}
-	else {
+	} else {
 		/* d is denormalized */
 
-		i = bbits + be + (Bias + (P-1) - 1);
-		x = i > 32  ? word0(d) << 64 - i | word1(d) >> i - 32
-			    : word1(d) << 32 - i;
-		dval(d2) = x;
-		word0(d2) -= 31*Exp_msk1; /* adjust exponent */
-		i -= (Bias + (P-1) - 1) + 1;
+		i = bbits + be + (Bias + (P - 1) - 1);
+		x = i > 32 ? word0(&d) << (64 - i) | word1(&d) >> (i - 32)
+		    : word1(&d) << (32 - i);
+		dval(&d2) = x;
+		word0(&d2) -= 31 * Exp_msk1;	/* adjust exponent */
+		i -= (Bias + (P - 1) - 1) + 1;
 		denorm = 1;
-		}
+	}
 #endif
-	ds = (dval(d2)-1.5)*0.289529654602168 + 0.1760912590558 + i*0.301029995663981;
+	ds = (dval(&d2) - 1.5) * 0.289529654602168 + 0.1760912590558 +
+	    i * 0.301029995663981;
 	k = (int)ds;
 	if (ds < 0. && ds != k)
-		k--;	/* want k = floor(ds) */
+		k--;		/* want k = floor(ds) */
 	k_check = 1;
 	if (k >= 0 && k <= Ten_pmax) {
-		if (dval(d) < tens[k])
+		if (dval(&d) < tens[k])
 			k--;
 		k_check = 0;
-		}
+	}
 	j = bbits - i - 1;
 	if (j >= 0) {
 		b2 = 0;
 		s2 = j;
-		}
-	else {
+	} else {
 		b2 = -j;
 		s2 = 0;
-		}
+	}
 	if (k >= 0) {
 		b5 = 0;
 		s5 = k;
 		s2 += k;
-		}
-	else {
+	} else {
 		b2 -= k;
 		b5 = -k;
 		s5 = 0;
-		}
+	}
 	if (mode < 0 || mode > 9)
 		mode = 0;
 
@@ -290,39 +268,40 @@ dtoa
 #else
 	try_quick = 1;
 #endif
-#endif /*SET_INEXACT*/
+#endif				/*SET_INEXACT */
 
 	if (mode > 5) {
 		mode -= 4;
 		try_quick = 0;
-		}
+	}
 	leftright = 1;
-	switch(mode) {
-		case 0:
-		case 1:
-			ilim = ilim1 = -1;
-			i = 18;
-			ndigits = 0;
-			break;
-		case 2:
-			leftright = 0;
-			/* no break */
-		case 4:
-			if (ndigits <= 0)
-				ndigits = 1;
-			ilim = ilim1 = i = ndigits;
-			break;
-		case 3:
-			leftright = 0;
-			/* no break */
-		case 5:
-			i = ndigits + k + 1;
-			ilim = i;
-			ilim1 = i - 1;
-			if (i <= 0)
-				i = 1;
-		}
-	s = s0 = rv_alloc(i);
+	ilim = ilim1 = -1;	/* Values for cases 0 and 1; done here to */
+	/* silence erroneous "gcc -Wall" warning. */
+	switch (mode) {
+	case 0:
+	case 1:
+		i = 18;
+		ndigits = 0;
+		break;
+	case 2:
+		leftright = 0;
+		/* fall through */
+	case 4:
+		if (ndigits <= 0)
+			ndigits = 1;
+		ilim = ilim1 = i = ndigits;
+		break;
+	case 3:
+		leftright = 0;
+		/* fall through */
+	case 5:
+		i = ndigits + k + 1;
+		ilim = i;
+		ilim1 = i - 1;
+		if (i <= 0)
+			i = 1;
+	}
+	s = s0 = rv_alloc(i MTb);
 
 #ifdef Honor_FLT_ROUNDS
 	if (mode > 1 && Rounding != 1)
@@ -334,102 +313,114 @@ dtoa
 		/* Try to get by with floating-point arithmetic. */
 
 		i = 0;
-		dval(d2) = dval(d);
+		dval(&d2) = dval(&d);
 		k0 = k;
 		ilim0 = ilim;
-		ieps = 2; /* conservative */
+		ieps = 2;	/* conservative */
 		if (k > 0) {
-			ds = tens[k&0xf];
+			ds = tens[k & 0xf];
 			j = k >> 4;
 			if (j & Bletch) {
 				/* prevent overflows */
 				j &= Bletch - 1;
-				dval(d) /= bigtens[n_bigtens-1];
+				dval(&d) /= bigtens[n_bigtens - 1];
 				ieps++;
-				}
-			for(; j; j >>= 1, i++)
+			}
+			for (; j; j >>= 1, i++)
 				if (j & 1) {
 					ieps++;
 					ds *= bigtens[i];
-					}
-			dval(d) /= ds;
-			}
-		else if (( j1 = -k )!=0) {
-			dval(d) *= tens[j1 & 0xf];
-			for(j = j1 >> 4; j; j >>= 1, i++)
+				}
+			dval(&d) /= ds;
+		} else if ((j1 = -k) != 0) {
+			dval(&d) *= tens[j1 & 0xf];
+			for (j = j1 >> 4; j; j >>= 1, i++)
 				if (j & 1) {
 					ieps++;
-					dval(d) *= bigtens[i];
-					}
-			}
-		if (k_check && dval(d) < 1. && ilim > 0) {
+					dval(&d) *= bigtens[i];
+				}
+		}
+		if (k_check && dval(&d) < 1. && ilim > 0) {
 			if (ilim1 <= 0)
 				goto fast_failed;
 			ilim = ilim1;
 			k--;
-			dval(d) *= 10.;
+			dval(&d) *= 10.;
 			ieps++;
-			}
-		dval(eps) = ieps*dval(d) + 7.;
-		word0(eps) -= (P-1)*Exp_msk1;
+		}
+		dval(&eps) = ieps * dval(&d) + 7.;
+		word0(&eps) -= (P - 1) * Exp_msk1;
 		if (ilim == 0) {
-			S = mhi = 0;
-			dval(d) -= 5.;
-			if (dval(d) > dval(eps))
+			S = mhi = NULL;
+			dval(&d) -= 5.;
+			if (dval(&d) > dval(&eps))
 				goto one_digit;
-			if (dval(d) < -dval(eps))
+			if (dval(&d) < -dval(&eps))
 				goto no_digits;
 			goto fast_failed;
-			}
+		}
 #ifndef No_leftright
 		if (leftright) {
 			/* Use Steele & White method of only
 			 * generating digits needed.
 			 */
-			dval(eps) = 0.5/tens[ilim-1] - dval(eps);
-			for(i = 0;;) {
-				L = dval(d);
-				dval(d) -= L;
-				*s++ = '0' + (int)L;
-				if (dval(d) < dval(eps))
+			dval(&eps) = 0.5 / tens[ilim - 1] - dval(&eps);
+			if (k0 < 0 && j1 >= 307) {
+				eps1.d = 1.01e256;	/* 1.01 allows roundoff in the next few lines */
+				word0(&eps1) -= Exp_msk1 * (Bias + P - 1);
+				dval(&eps1) *= tens[j1 & 0xf];
+				for (i = 0, j = (j1 - 256) >> 4; j;
+				     j >>= 1, i++)
+					if (j & 1)
+						dval(&eps1) *= bigtens[i];
+				if (eps.d < eps1.d)
+					eps.d = eps1.d;
+				if (10. - d.d < 10. * eps.d && eps.d < 1.) {
+					/* eps.d < 1. excludes trouble with the tiniest denormal */
+					*s++ = '1';
+					++k;
 					goto ret1;
-				if (1. - dval(d) < dval(eps))
+				}
+			}
+			for (i = 0;;) {
+				L = dval(&d);
+				dval(&d) -= L;
+				*s++ = '0' + (int)L;
+				if (dval(&d) < dval(&eps))
+					goto retc;
+				if (1. - dval(&d) < dval(&eps))
 					goto bump_up;
 				if (++i >= ilim)
 					break;
-				dval(eps) *= 10.;
-				dval(d) *= 10.;
-				}
+				dval(&eps) *= 10.;
+				dval(&d) *= 10.;
 			}
-		else {
+		} else {
 #endif
 			/* Generate ilim digits, then fix them up. */
-			dval(eps) *= tens[ilim-1];
-			for(i = 1;; i++, dval(d) *= 10.) {
-				L = (Long)(dval(d));
-				if (!(dval(d) -= L))
+			dval(&eps) *= tens[ilim - 1];
+			for (i = 1;; i++, dval(&d) *= 10.) {
+				L = (int32_t) (dval(&d));
+				if (!(dval(&d) -= L))
 					ilim = i;
 				*s++ = '0' + (int)L;
 				if (i == ilim) {
-					if (dval(d) > 0.5 + dval(eps))
+					if (dval(&d) > 0.5 + dval(&eps))
 						goto bump_up;
-					else if (dval(d) < 0.5 - dval(eps)) {
-						while(*--s == '0');
-						s++;
-						goto ret1;
-						}
+					else if (dval(&d) < 0.5 - dval(&eps))
+						goto retc;
 					break;
-					}
 				}
-#ifndef No_leftright
 			}
+#ifndef No_leftright
+		}
 #endif
  fast_failed:
 		s = s0;
-		dval(d) = dval(d2);
+		dval(&d) = dval(&d2);
 		k = k0;
 		ilim = ilim0;
-		}
+	}
 
 	/* Do we have a "small" integer? */
 
@@ -437,113 +428,115 @@ dtoa
 		/* Yes. */
 		ds = tens[k];
 		if (ndigits < 0 && ilim <= 0) {
-			S = mhi = 0;
-			if (ilim < 0 || dval(d) <= 5*ds)
+			S = mhi = NULL;
+			if (ilim < 0 || dval(&d) <= 5 * ds)
 				goto no_digits;
 			goto one_digit;
-			}
-		for(i = 1;; i++, dval(d) *= 10.) {
-			L = (Long)(dval(d) / ds);
-			dval(d) -= L*ds;
+		}
+		for (i = 1;; i++, dval(&d) *= 10.) {
+			L = (int32_t) (dval(&d) / ds);
+			dval(&d) -= L * ds;
 #ifdef Check_FLT_ROUNDS
 			/* If FLT_ROUNDS == 2, L will usually be high by 1 */
-			if (dval(d) < 0) {
+			if (dval(&d) < 0) {
 				L--;
-				dval(d) += ds;
-				}
+				dval(&d) += ds;
+			}
 #endif
 			*s++ = '0' + (int)L;
-			if (!dval(d)) {
+			if (!dval(&d)) {
 #ifdef SET_INEXACT
 				inexact = 0;
 #endif
 				break;
-				}
+			}
 			if (i == ilim) {
 #ifdef Honor_FLT_ROUNDS
 				if (mode > 1)
-				switch(Rounding) {
-				  case 0: goto ret1;
-				  case 2: goto bump_up;
-				  }
+					switch (Rounding) {
+					case 0:
+						goto retc;
+					case 2:
+						goto bump_up;
+					}
 #endif
-				dval(d) += dval(d);
-				if (dval(d) > ds || dval(d) == ds && L & 1) {
+				dval(&d) += dval(&d);
+#ifdef ROUND_BIASED
+				if (dval(&d) >= ds)
+#else
+				if (dval(&d) > ds || (dval(&d) == ds && L & 1))
+#endif
+				{
  bump_up:
-					while(*--s == '9')
+					while (*--s == '9')
 						if (s == s0) {
 							k++;
 							*s = '0';
 							break;
-							}
+						}
 					++*s++;
-					}
-				break;
 				}
+				break;
 			}
-		goto ret1;
 		}
+		goto retc;
+	}
 
 	m2 = b2;
 	m5 = b5;
-	mhi = mlo = 0;
+	mhi = mlo = NULL;
 	if (leftright) {
 		i =
 #ifndef Sudden_Underflow
-			denorm ? be + (Bias + (P-1) - 1 + 1) :
+		    denorm ? be + (Bias + (P - 1) - 1 + 1) :
 #endif
-#ifdef IBM
-			1 + 4*P - 3 - bbits + ((bbits + be - 1) & 3);
-#else
-			1 + P - bbits;
-#endif
+		    1 + P - bbits;
 		b2 += i;
 		s2 += i;
-		mhi = i2b(1);
-		}
+		mhi = i2b(1 MTb);
+	}
 	if (m2 > 0 && s2 > 0) {
 		i = m2 < s2 ? m2 : s2;
 		b2 -= i;
 		m2 -= i;
 		s2 -= i;
-		}
+	}
 	if (b5 > 0) {
 		if (leftright) {
 			if (m5 > 0) {
-				mhi = pow5mult(mhi, m5);
-				b1 = mult(mhi, b);
-				Bfree(b);
+				mhi = pow5mult(mhi, m5 MTb);
+				b1 = mult(mhi, b MTb);
+				Bfree(b MTb);
 				b = b1;
-				}
-			if (( j = b5 - m5 )!=0)
-				b = pow5mult(b, j);
 			}
-		else
-			b = pow5mult(b, b5);
-		}
-	S = i2b(1);
+			if ((j = b5 - m5) != 0)
+				b = pow5mult(b, j MTb);
+		} else
+			b = pow5mult(b, b5 MTb);
+	}
+	S = i2b(1 MTb);
 	if (s5 > 0)
-		S = pow5mult(S, s5);
+		S = pow5mult(S, s5 MTb);
 
 	/* Check for special case that d is a normalized power of 2. */
 
 	spec_case = 0;
 	if ((mode < 2 || leftright)
 #ifdef Honor_FLT_ROUNDS
-			&& Rounding == 1
+	    && Rounding == 1
 #endif
-				) {
-		if (!word1(d) && !(word0(d) & Bndry_mask)
+	    ) {
+		if (!word1(&d) && !(word0(&d) & Bndry_mask)
 #ifndef Sudden_Underflow
-		 && word0(d) & (Exp_mask & ~Exp_msk1)
+		    && word0(&d) & (Exp_mask & ~Exp_msk1)
 #endif
-				) {
+		    ) {
 			/* The special case */
 			b2 += Log2P;
 			s2 += Log2P;
 			spec_case = 1;
-			}
 		}
+	}
 
 	/* Arrange for convenient computation of quotients:
 	 * shift left if necessary so divisor has 4 leading 0 bits.
@@ -552,53 +545,47 @@ dtoa
 	 * and for all and pass them and a shift to quorem, so it
 	 * can do shifts and ors to compute the numerator for q.
 	 */
-#ifdef Pack_32
-	if (( i = ((s5 ? 32 - hi0bits(S->x[S->wds-1]) : 1) + s2) & 0x1f )!=0)
+	if ((i = ((s5 ? 32 - hi0bits(S->x[S->wds - 1]) : 1) + s2) & 0x1f) != 0)
 		i = 32 - i;
-#else
-	if (( i = ((s5 ? 32 - hi0bits(S->x[S->wds-1]) : 1) + s2) & 0xf )!=0)
-		i = 16 - i;
-#endif
 	if (i > 4) {
 		i -= 4;
 		b2 += i;
 		m2 += i;
 		s2 += i;
-		}
-	else if (i < 4) {
+	} else if (i < 4) {
 		i += 28;
 		b2 += i;
 		m2 += i;
 		s2 += i;
-		}
+	}
 	if (b2 > 0)
-		b = lshift(b, b2);
+		b = lshift(b, b2 MTb);
 	if (s2 > 0)
-		S = lshift(S, s2);
+		S = lshift(S, s2 MTb);
 	if (k_check) {
-		if (cmp(b,S) < 0) {
+		if (cmp(b, S) < 0) {
 			k--;
-			b = multadd(b, 10, 0);	/* we botched the k estimate */
+			b = multadd(b, 10, 0 MTb);	/* we botched the k estimate */
 			if (leftright)
-				mhi = multadd(mhi, 10, 0);
+				mhi = multadd(mhi, 10, 0 MTb);
 			ilim = ilim1;
-			}
 		}
+	}
 	if (ilim <= 0 && (mode == 3 || mode == 5)) {
-		if (ilim < 0 || cmp(b,S = multadd(S,5,0)) <= 0) {
+		if (ilim < 0 || cmp(b, S = multadd(S, 5, 0 MTb)) <= 0) {
 			/* no digits, fcvt style */
  no_digits:
 			k = -1 - ndigits;
 			goto ret;
-			}
+		}
  one_digit:
 		*s++ = '1';
 		k++;
 		goto ret;
-		}
+	}
 	if (leftright) {
 		if (m2 > 0)
-			mhi = lshift(mhi, m2);
+			mhi = lshift(mhi, m2 MTb);
 
 		/* Compute mlo -- check for special case
 		 * that d is a normalized power of 2.
@@ -606,26 +593,26 @@ dtoa
 
 		mlo = mhi;
 		if (spec_case) {
-			mhi = Balloc(mhi->k);
+			mhi = Balloc(mhi->k MTb);
 			Bcopy(mhi, mlo);
-			mhi = lshift(mhi, Log2P);
-			}
+			mhi = lshift(mhi, Log2P MTb);
+		}
 
-		for(i = 1;;i++) {
-			dig = quorem(b,S) + '0';
+		for (i = 1;; i++) {
+			dig = quorem(b, S) + '0';
 			/* Do we yet have the shortest decimal string
 			 * that will round to d?
 			 */
 			j = cmp(b, mlo);
-			delta = diff(S, mhi);
+			delta = diff(S, mhi MTb);
 			j1 = delta->sign ? 1 : cmp(b, delta);
-			Bfree(delta);
+			Bfree(delta MTb);
 #ifndef ROUND_BIASED
-			if (j1 == 0 && mode != 1 && !(word1(d) & 1)
+			if (j1 == 0 && mode != 1 && !(word1(&d) & 1)
 #ifdef Honor_FLT_ROUNDS
-				&& Rounding >= 1
+			    && Rounding >= 1
 #endif
-								   ) {
+			    ) {
 				if (dig == '9')
 					goto round_9_up;
 				if (j > 0)
@@ -636,127 +623,142 @@ dtoa
 #endif
 				*s++ = dig;
 				goto ret;
-				}
+			}
 #endif
-			if (j < 0 || j == 0 && mode != 1
+			if (j < 0 || (j == 0 && mode != 1
 #ifndef ROUND_BIASED
-							&& !(word1(d) & 1)
+				      && !(word1(&d) & 1)
 #endif
-					) {
+			    )) {
 				if (!b->x[0] && b->wds <= 1) {
 #ifdef SET_INEXACT
 					inexact = 0;
 #endif
 					goto accept_dig;
-					}
+				}
 #ifdef Honor_FLT_ROUNDS
 				if (mode > 1)
-				 switch(Rounding) {
-				  case 0: goto accept_dig;
-				  case 2: goto keep_dig;
-				  }
-#endif /*Honor_FLT_ROUNDS*/
-				if (j1 > 0) {
-					b = lshift(b, 1);
-					j1 = cmp(b, S);
-					if ((j1 > 0 || j1 == 0 && dig & 1)
-					&& dig++ == '9')
-						goto round_9_up;
+					switch (Rounding) {
+					case 0:
+						goto accept_dig;
+					case 2:
+						goto keep_dig;
 					}
+#endif				/*Honor_FLT_ROUNDS */
+				if (j1 > 0) {
+					b = lshift(b, 1 MTb);
+					j1 = cmp(b, S);
+#ifdef ROUND_BIASED
+					if (j1 >= 0	/*) */
+#else
+					if ((j1 > 0 || (j1 == 0 && dig & 1))
+#endif
+					    && dig++ == '9')
+						goto round_9_up;
+				}
  accept_dig:
 				*s++ = dig;
 				goto ret;
-				}
+			}
 			if (j1 > 0) {
 #ifdef Honor_FLT_ROUNDS
-				if (!Rounding)
+				if (!Rounding && mode > 1)
 					goto accept_dig;
 #endif
-				if (dig == '9') { /* possible if i == 1 */
+				if (dig == '9') {	/* possible if i == 1 */
  round_9_up:
 					*s++ = '9';
 					goto roundoff;
-					}
+				}
 				*s++ = dig + 1;
 				goto ret;
-				}
+			}
 #ifdef Honor_FLT_ROUNDS
  keep_dig:
 #endif
 			*s++ = dig;
 			if (i == ilim)
 				break;
-			b = multadd(b, 10, 0);
+			b = multadd(b, 10, 0 MTb);
 			if (mlo == mhi)
-				mlo = mhi = multadd(mhi, 10, 0);
+				mlo = mhi = multadd(mhi, 10, 0 MTb);
 			else {
-				mlo = multadd(mlo, 10, 0);
-				mhi = multadd(mhi, 10, 0);
-				}
+				mlo = multadd(mlo, 10, 0 MTb);
+				mhi = multadd(mhi, 10, 0 MTb);
 			}
 		}
-	else
-		for(i = 1;; i++) {
-			*s++ = dig = quorem(b,S) + '0';
+	} else
+		for (i = 1;; i++) {
+			*s++ = dig = quorem(b, S) + '0';
 			if (!b->x[0] && b->wds <= 1) {
 #ifdef SET_INEXACT
 				inexact = 0;
 #endif
 				goto ret;
-				}
+			}
 			if (i >= ilim)
 				break;
-			b = multadd(b, 10, 0);
-			}
+			b = multadd(b, 10, 0 MTb);
+		}
 
 	/* Round off last digit */
 
 #ifdef Honor_FLT_ROUNDS
-	switch(Rounding) {
-	  case 0: goto trimzeros;
-	  case 2: goto roundoff;
-	  }
+	switch (Rounding) {
+	case 0:
+		goto trimzeros;
+	case 2:
+		goto roundoff;
+	}
 #endif
-	b = lshift(b, 1);
+	b = lshift(b, 1 MTb);
 	j = cmp(b, S);
-	if (j > 0 || j == 0 && dig & 1) {
+#ifdef ROUND_BIASED
+	if (j >= 0)
+#else
+	if (j > 0 || (j == 0 && dig & 1))
+#endif
+	{
  roundoff:
-		while(*--s == '9')
+		while (*--s == '9')
 			if (s == s0) {
 				k++;
 				*s++ = '1';
 				goto ret;
-				}
+			}
 		++*s++;
-		}
-	else {
+	} else {
+#ifdef Honor_FLT_ROUNDS
  trimzeros:
-		while(*--s == '0');
+#endif
+		while (*--s == '0') ;
 		s++;
-		}
+	}
  ret:
-	Bfree(S);
+	Bfree(S MTb);
 	if (mhi) {
 		if (mlo && mlo != mhi)
-			Bfree(mlo);
-		Bfree(mhi);
-		}
+			Bfree(mlo MTb);
+		Bfree(mhi MTb);
+	}
+ retc:
+	while (s > s0 && s[-1] == '0')
+		--s;
  ret1:
 #ifdef SET_INEXACT
 	if (inexact) {
 		if (!oldinexact) {
-			word0(d) = Exp_1 + (70 << Exp_shift);
-			word1(d) = 0;
-			dval(d) += 1.;
-			}
+			word0(&d) = Exp_1 + (70 << Exp_shift);
+			word1(&d) = 0;
+			dval(&d) += 1.;
 		}
-	else if (!oldinexact)
+	} else if (!oldinexact)
 		clear_inexact();
 #endif
-	Bfree(b);
+	Bfree(b MTb);
 	*s = 0;
 	*decpt = k + 1;
 	if (rve)
 		*rve = s;
 	return s0;
-	}
+}

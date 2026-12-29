@@ -26,7 +26,7 @@
         key1(1:nc)=keyword(1:nc)
       endif
       if(ia < nlat)then
-        kx=tfkeyv(int(ia),key1(1:nc),ip,cmp,ref,.false.)
+        kx=tfkeyv(int(ia),key1(1:nc),ip,cmp,.false.,.false.)
         if(.not. ref)then
           cmp%update=cmp%nparam <= 0
           kx%k=ktfref+ip
@@ -211,8 +211,7 @@ c        write(*,*)'tfspos1 ',i1,i2,ia,s1,pos(1),pos(nlat)
             elseif(icol /= 0 .or. dref)then
               go to 9000
             else
-              call qtwissfrac(rlist(kax+1:kax+ntwissfun),itastk(2,isp),
-     $             vstk2(isp),over)
+              call qtwissfrac(rlist(kax+1:kax+ntwissfun),itastk(2,isp),vstk2(isp),over)
             endif
           else
             m=isp-isp0
@@ -565,7 +564,8 @@ c                twiss(1:nd,icol,kt)=klx%rbody(1:nd)
       use tfstk
       use ffs
       use tffitcode
-      use ffs_pointer, only:latt,idelc,idtypec,idvalc,sad_comp,compelc
+c      use ffs_pointer, only:latt,idelc,idtypec,idvalc,sad_comp,compelc
+      use ffs_pointer
       use tflinepcom
       use tparastat, only:ndivelm
       implicit none
@@ -575,7 +575,7 @@ c                twiss(1:nd,icol,kt)=klx%rbody(1:nd)
       integer*8 iax
       integer*4 ,intent(out):: irtc
       integer*4 ,intent(in):: it,ia
-      integer*4 id,lenw,iv,isps,l
+      integer*4 id,lenw,iv,isps,l,i
       character*(*) ,intent(in):: keyword
       character*(MAXPNAME) key,tfkwrd
       logical*4 ,intent(in):: saved,ref
@@ -630,6 +630,17 @@ c            kx%k=merge(klist(iax),ktfref+iax,ref)
         id=idtypec(ia)
         isps=isp
         call tftypekeystk(id,keyword == 'KEYWORDS_ALL')
+        kx=kxmakelist(isps)
+        isp=isps
+      case('EXPANDKEY')
+        isps=isp
+        do i=1,flv%ntouch
+          if(nvevx(i)%itouchele == ia)then
+            key=tfkwrd(idtypec(ia),nvevx(i)%itouchv)
+            isp=isp+1
+            dtastk(isp)=kxsalocb(-1,key,lenw(key))
+          endif
+        enddo
         kx=kxmakelist(isps)
         isp=isps
       case('TYPE')

@@ -32,48 +32,38 @@ THIS SOFTWARE.
 #include "gdtoaimp.h"
 
 #ifndef MULTIPLE_THREADS
- char *dtoa_result;
+char *dtoa_result;
 #endif
 
- char *
-#ifdef KR_headers
-rv_alloc(i) int i;
-#else
-rv_alloc(int i)
-#endif
+char *rv_alloc(int i MTd)
 {
 	int j, k, *r;
 
-	j = sizeof(ULong);
-	for(k = 0;
-		sizeof(Bigint) - sizeof(ULong) - sizeof(int) + j <= i;
-		j <<= 1)
-			k++;
-	r = (int*)Balloc(k);
+	j = sizeof(uint32_t);
+	for (k = 0;
+	     (int)(sizeof(Bigint) - sizeof(uint32_t) - sizeof(int)) + j <= i;
+	     j <<= 1)
+		k++;
+	r = (int *)Balloc(k MTa);
 	*r = k;
 	return
 #ifndef MULTIPLE_THREADS
-	dtoa_result =
+	    dtoa_result =
 #endif
-		(char *)(r+1);
-	}
+	    (char *)(r + 1);
+}
 
- char *
-#ifdef KR_headers
-nrv_alloc(s, rve, n) char *s, **rve; int n;
-#else
-nrv_alloc(char *s, char **rve, int n)
-#endif
+char *nrv_alloc(const char *s, char **rve, int n MTd)
 {
 	char *rv, *t;
 
-	t = rv = rv_alloc(n);
-	while((*t = *s++) !=0)
+	t = rv = rv_alloc(n MTa);
+	while ((*t = *s++) != 0)
 		t++;
 	if (rve)
 		*rve = t;
 	return rv;
-	}
+}
 
 /* freedtoa(s) must be used to free values s returned by dtoa
  * when MULTIPLE_THREADS is #defined.  It should be used in all cases,
@@ -81,45 +71,29 @@ nrv_alloc(char *s, char **rve, int n)
  * when MULTIPLE_THREADS is not defined.
  */
 
- void
-#ifdef KR_headers
-freedtoa(s) char *s;
-#else
-freedtoa(char *s)
-#endif
+void freedtoa(char *s)
 {
-	Bigint *b = (Bigint *)((int *)s - 1);
-	b->maxwds = 1 << (b->k = *(int*)b);
-	Bfree(b);
+#ifdef MULTIPLE_THREADS
+	ThInfo *TI = 0;
+#endif
+	Bigint *b = (Bigint *) ((int *)s - 1);
+	b->maxwds = 1 << (b->k = *(int *)b);
+	Bfree(b MTb);
 #ifndef MULTIPLE_THREADS
 	if (s == dtoa_result)
-		dtoa_result = 0;
+		dtoa_result = NULL;
 #endif
-	}
+}
 
- int
-quorem
-#ifdef KR_headers
-	(b, S) Bigint *b, *S;
-#else
-	(Bigint *b, Bigint *S)
-#endif
-{
+int quorem(Bigint * b, Bigint * S) {
 	int n;
-	ULong *bx, *bxe, q, *sx, *sxe;
-#ifdef ULLong
-	ULLong borrow, carry, y, ys;
-#else
-	ULong borrow, carry, y, ys;
-#ifdef Pack_32
-	ULong si, z, zs;
-#endif
-#endif
+	uint32_t *bx, *bxe, q, *sx, *sxe;
+	uint64_t borrow, carry, y, ys;
 
 	n = S->wds;
 #ifdef DEBUG
-	/*debug*/ if (b->wds > n)
-	/*debug*/	Bug("oversize b in quorem");
+	/*debug */ if (b->wds > n)
+		/*debug */ Bug("oversize b in quorem");
 #endif
 	if (b->wds < n)
 		return 0;
@@ -129,47 +103,27 @@ quorem
 	bxe = bx + n;
 	q = *bxe / (*sxe + 1);	/* ensure q <= true quotient */
 #ifdef DEBUG
-	/*debug*/ if (q > 9)
-	/*debug*/	Bug("oversized quotient in quorem");
+	/*debug */ if (q > 9)
+		/*debug */ Bug("oversized quotient in quorem");
 #endif
 	if (q) {
 		borrow = 0;
 		carry = 0;
 		do {
-#ifdef ULLong
-			ys = *sx++ * (ULLong)q + carry;
+			ys = *sx++ * (uint64_t) q + carry;
 			carry = ys >> 32;
 			y = *bx - (ys & 0xffffffffUL) - borrow;
 			borrow = y >> 32 & 1UL;
 			*bx++ = y & 0xffffffffUL;
-#else
-#ifdef Pack_32
-			si = *sx++;
-			ys = (si & 0xffff) * q + carry;
-			zs = (si >> 16) * q + (ys >> 16);
-			carry = zs >> 16;
-			y = (*bx & 0xffff) - (ys & 0xffff) - borrow;
-			borrow = (y & 0x10000) >> 16;
-			z = (*bx >> 16) - (zs & 0xffff) - borrow;
-			borrow = (z & 0x10000) >> 16;
-			Storeinc(bx, z, y);
-#else
-			ys = *sx++ * q + carry;
-			carry = ys >> 16;
-			y = *bx - (ys & 0xffff) - borrow;
-			borrow = (y & 0x10000) >> 16;
-			*bx++ = y & 0xffff;
-#endif
-#endif
-			}
-			while(sx <= sxe);
+		}
+		while (sx <= sxe);
 		if (!*bxe) {
 			bx = b->x;
-			while(--bxe > bx && !*bxe)
+			while (--bxe > bx && !*bxe)
 				--n;
 			b->wds = n;
-			}
 		}
+	}
 	if (cmp(b, S) >= 0) {
 		q++;
 		borrow = 0;
@@ -177,40 +131,20 @@ quorem
 		bx = b->x;
 		sx = S->x;
 		do {
-#ifdef ULLong
 			ys = *sx++ + carry;
 			carry = ys >> 32;
 			y = *bx - (ys & 0xffffffffUL) - borrow;
 			borrow = y >> 32 & 1UL;
 			*bx++ = y & 0xffffffffUL;
-#else
-#ifdef Pack_32
-			si = *sx++;
-			ys = (si & 0xffff) + carry;
-			zs = (si >> 16) + (ys >> 16);
-			carry = zs >> 16;
-			y = (*bx & 0xffff) - (ys & 0xffff) - borrow;
-			borrow = (y & 0x10000) >> 16;
-			z = (*bx >> 16) - (zs & 0xffff) - borrow;
-			borrow = (z & 0x10000) >> 16;
-			Storeinc(bx, z, y);
-#else
-			ys = *sx++ + carry;
-			carry = ys >> 16;
-			y = *bx - (ys & 0xffff) - borrow;
-			borrow = (y & 0x10000) >> 16;
-			*bx++ = y & 0xffff;
-#endif
-#endif
-			}
-			while(sx <= sxe);
+		}
+		while (sx <= sxe);
 		bx = b->x;
 		bxe = bx + n;
 		if (!*bxe) {
-			while(--bxe > bx && !*bxe)
+			while (--bxe > bx && !*bxe)
 				--n;
 			b->wds = n;
-			}
 		}
-	return q;
 	}
+	return q;
+}

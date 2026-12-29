@@ -1,4 +1,4 @@
-(* Plots 7/23/2021 *)
+(* Plots 10/05/2026 *)
 Show;
 
 Off[General::unprotconst];
@@ -201,7 +201,6 @@ With[{def={PlotStyle->ColumnPlot,Orientation->Vertical,
         Scan[(hist[[First[#]]]+=Second[#])&,col];
         hist)&/@l,
       {min,max}=BinR[br,l];
-!      Print["HP ",{br,min,max}];
       dc=(max-min)/nc*fact;
       histall=(
         col=Select[Floor[(#-min)/dc]+1,(1<=#<=nc)&];
@@ -380,7 +379,8 @@ CP$ColorScale[cs_,cf_,cfs_,pr_,ar_,ncs_,opt___]:=
       {0,1},
       pr];
     dcr=cr[[2]]-cr[[1]];
-    Rectangle[{0,0},{1/ncs,1},
+!    Print["CPCS: ",{cr,pr,ar,ncs}];
+    Rectangle[{0,0.02},{1/ncs,0.98},
       ListDensityPlot[
         {(Range[ncs+1]-1)*dcr/ncs+cr[[1]]},
         PlotRange->{pr,cr},
@@ -533,66 +533,66 @@ With[{def={PlotRange->Automatic,MeshRange->Default,
     g]];
 
 CP$FindContour[l_,pr_,n_,cf_,cfs_,lc_,bf_]:=Module[
-  {l1f,i,j,k,dl,min,max,g,ml,gp,gl,b,
-    i1,j1,f0,f1,f2,f3,
-    l1=Restrict[(l-pr[[1]])/(pr[[2]]-pr[[1]])*n+0.5,0.5,n+0.5]},
-  l1f=Floor[l1];
-  Block[{contl,contb,q0,q1,q2,q3},
-    With[{l1},
-      q0:={i,j+(k-l1[[i,j]])/(l1[[i,j1]]-l1[[i,j]])};
-      q1:={i+(k-l1[[i,j1]])/(l1[[i1,j1]]-l1[[i,j1]]),j1};
-      q2:={i+(k-l1[[i,j]])/(l1[[i1,j]]-l1[[i,j]]),j};
-      q3:={i1,j+(k-l1[[i1,j]])/(l1[[i1,j1]]-l1[[i1,j]])}];
-    contl[_][_]={{}};
-    contb[_][_]={};
-    Table[
-      i1=i+1;
-      j1=j+1;
-      {min,max}=MinMax[{f0,f1,f2,f3}={l1f[[i,j]],l1f[[i,j1]],l1f[[i1,j]],l1f[[i1,j1]]}];
-      {m0,m1,m2,m3}={{i,j},{i,j1},{i1,j},{i1,j1}};
-      If[cf<=>Null,
-        b=False;
-        If[i==1,
-          b=True;
-          Do[CP$AddBorder[{m0,m1},k],{k,min}]];
-        If[i1==nx,
-          b=True;
-          Do[CP$AddBorder[{m3,m2},k],{k,min}]];
-        If[j==1,
-          b=True;
-          Do[CP$AddBorder[{m2,m0},k],{k,min}]];
-        If[j1==ny,
-          b=True;
-          Do[CP$AddBorder[{m1,m3},k],{k,min}]];
-        If[b,
-          Do[
-            CP$AddBorder[#,k]&/@bc[f0>=k,f1>=k,f2>=k,f3>=k];
-            CP$AddLine[#,k]&/@fc[f0>=k,f1>=k,f2>=k,f3>=k],
-            {k,min+1,max}],
+  {i,j,k,dl,min,max,g,ml,gp,gl,b,
+    i1,j1,f0,f1,f2,f3},
+  With[{l1=Restrict[(l-pr[[1]])/(pr[[2]]-pr[[1]])*n+0.5,0.5,n+0.5]},
+    {l1f=Floor[l1]},
+    Block[{contl,contb,
+      q0:={i,j+(k-l1[[i,j]])/(l1[[i,j1]]-l1[[i,j]])},
+      q1:={i+(k-l1[[i,j1]])/(l1[[i1,j1]]-l1[[i,j1]]),j1},
+      q2:={i+(k-l1[[i,j]])/(l1[[i1,j]]-l1[[i,j]]),j},
+      q3:={i1,j+(k-l1[[i1,j]])/(l1[[i1,j1]]-l1[[i1,j]])}},
+      contl[_][_]={{}};
+      contb[_][_]={};
+      Table[
+        i1=i+1;
+        j1=j+1;
+        {min,max}=MinMax[{f0,f1,f2,f3}={l1f[[i,j]],l1f[[i,j1]],l1f[[i1,j]],l1f[[i1,j1]]}];
+        {m0,m1,m2,m3}={{i,j},{i,j1},{i1,j},{i1,j1}};
+        If[cf<=>Null,
+          b=False;
+          If[i==1,
+            b=True;
+            Do[CP$AddBorder[{m0,m1},k],{k,min}]];
+          If[i1==nx,
+            b=True;
+            Do[CP$AddBorder[{m3,m2},k],{k,min}]];
+          If[j==1,
+            b=True;
+            Do[CP$AddBorder[{m2,m0},k],{k,min}]];
+          If[j1==ny,
+            b=True;
+            Do[CP$AddBorder[{m1,m3},k],{k,min}]];
+          If[b,
+            Do[
+              CP$AddBorder[#,k]&/@bc[f0>=k,f1>=k,f2>=k,f3>=k];
+              CP$AddLine[#,k]&/@fc[f0>=k,f1>=k,f2>=k,f3>=k],
+              {k,min+1,max}],
+            Do[
+              CP$AddLine[#,k]&/@fc[f0>=k,f1>=k,f2>=k,f3>=k],
+              {k,min+1,max}]],
           Do[
             CP$AddLine[#,k]&/@fc[f0>=k,f1>=k,f2>=k,f3>=k],
             {k,min+1,max}]],
-        Do[
-          CP$AddLine[#,k]&/@fc[f0>=k,f1>=k,f2>=k,f3>=k],
-          {k,min+1,max}]],
-      {i,nx-1},{j,ny-1}];
-    {gp,gl}=CP$GetLine[n,cf];
-    g=Flatten[{
-      If[cf<=>Null,
-        {Rectangle[mesh[{1,1}],mesh[{nx,ny}],FillColor->cf[0],
-          BelowFrame->bf],
-          Polygon[Thread[mesh[Thread[#2]]],
-            BelowFrame->bf,
-            PlotColor->"",
-            FillColor->If[cfs,cf[#/n],cf[#/n*(pr[[2]]-pr[[1]])+pr[[1]]]]]&@@[gp,{1}]},
-        Null[]],
-      If[lc<=>Null,
-        With[{c=lc[#2/n]},
-          If[Head[c]===String,
-            Line[Thread[mesh[Thread[First[#]]]],PlotColor->lc[#2/n]],
-            Null[]]]&@@[gl,{1}],
-        Null[]]
-      }]
+        {i,nx-1},{j,ny-1}];
+      {gp,gl}=CP$GetLine[n,cf];
+      g=Flatten[{
+        If[cf<=>Null,
+          {Rectangle[mesh[{1,1}],mesh[{nx,ny}],FillColor->cf[0],
+            BelowFrame->bf],
+            Polygon[Thread[mesh[Thread[#2]]],
+              BelowFrame->bf,
+              PlotColor->"",
+              FillColor->If[cfs,cf[#/n],cf[#/n*(pr[[2]]-pr[[1]])+pr[[1]]]]]&@@[gp,{1}]},
+          Null[]],
+        If[lc<=>Null,
+          With[{c=lc[#2/n]},
+            If[Head[c]===String,
+              Line[Thread[mesh[Thread[First[#]]]],PlotColor->lc[#2/n]],
+              Null[]]]&@@[gl,{1}],
+          Null[]]
+        }];
+      ];
     ];
   g];
 
@@ -784,6 +784,7 @@ DP$Mesh1[{x1_,x2_},n_]:=(x1+(Range[0,n]-0.5)*(x2-x1)/(n-1));
 DP$Mesh1[{x1_,x1_},1]:={x1-0.5,x1+0.5};
 
 With[{y=1-x},CP$Color[ReverseBlue][x_]:=RGBColor[Restrict[y*3-2,0,1],Restrict[y*3-1,0,1],Restrict[y*3-0,0,1]]];
+CP$Color[Blue1][x_]  :=RGBColor[Restrict[x*10/3-7/3,0,1],Restrict[x*10/4-3/4,0,1],Restrict[x*10/3-0,0,1]];
 CP$Color[Blue][x_]  :=RGBColor[Restrict[x*3-2,0,1],Restrict[x*3-1,0,1],Restrict[x*3-0,0,1]];
 CP$Color[Green][x_] :=RGBColor[Restrict[x*3-1,0,1],Restrict[x*3-0,0,1],Restrict[x*3-2,0,1]];
 CP$Color[Pink][x_]  :=RGBColor[Restrict[x*3-0,0,1],Restrict[x*3-2,0,1],Restrict[x*3-1,0,1]];

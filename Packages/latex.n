@@ -1,4 +1,3 @@
-`Format;
 `$LTPDF;
 `$LTPNG;
 
@@ -73,7 +72,7 @@ LaTeX=Class[{},{eqn=0,pre0="\
     Close[f];
     s[[3]][1,StringPosition[s[[3]],"-"][[1,1]]]];
 
-  With[{def={`Format->"png",`Rotate->0,`Resize->"",`UseBG->True}},
+  With[{def={Format->"png",`Rotate->0,`Resize->"",`UseBG->True}},
     CVOption[opt___]:=Module[{{rot,res,bg}={`Rotate,`Resize,`UseBG}/.{opt}/.def,s=""},
       StandardForm[
         If[rot<=>0,s=" -rotate "//rot];
@@ -109,7 +108,7 @@ LaTeX=Class[{},{eqn=0,pre0="\
               SetDirectory[dir0]}[[1]]]]]);
 
     Typeset[text_,opt___]:=(Typeset[text,opt]=
-      Module[{out,form=`Format/.{opt}/.def,fn,
+      Module[{out,form=Format/.{opt}/.def,fn,
         s=CVOption[opt],pdf=TypesetPDF[text]},
         If[form==="pdf",Return[pdf]];
         fn=TemporaryName[];

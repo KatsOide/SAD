@@ -1,6 +1,7 @@
       subroutine qdtwis(dtwiss,ctrans,iclast,k0,l,idp,iv,nfam,nut,disp,dzfit)
       use kyparam
       use tfstk
+      use gettr
       use ffs
       use ffs_pointer
       use sad_main
@@ -310,6 +311,7 @@ c     $       4100),ke
 
       subroutine qdini(utwiss1,utwiss2,k2,dtrans,dcod,iv)
       use tfstk
+      use gettr
       use ffs
       use ffs_pointer
       use tffitcode
@@ -439,6 +441,7 @@ c      return
      $     ctrans,iclast,trpt1)
       use mackw
       use tfstk
+      use gettr
       use ffs_pointer
       use ffs_fit, only:nut
       use tffitcode

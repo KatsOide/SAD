@@ -21,9 +21,7 @@
 
       subroutine tftmatu(utwiss1,utwiss2,amux,amuy,
      $     trans,l1,l2,fold,trpt1)
-      use ffs
-      use ffs_pointer
-      use tffitcode
+      use gettr
       implicit none
       integer*4 ,intent(in):: l1,l2
       real*8 ,intent(in):: utwiss1(*),utwiss2(*)

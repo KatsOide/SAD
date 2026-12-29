@@ -6,7 +6,7 @@ SetAttributes[{Literal,HoldPattern},{HoldAll,Constant}];
 SetAttributes[{Real,String,BuiltinFunction,Heads,Dummy,
   Word,Expression,WordSeparators,ReadNewRecord,
   NullWords,EndOfFile,$Failed,FormatType,
-  InputForm,HoldForm,GenericSymbolForm,
+  InputForm,HoldForm,GenericSymbolForm,Format,
   Automatic,Default,Prolog,Epilog,All,
   None,Undefined},
   Constant];
@@ -74,12 +74,15 @@ EndPackage[___]:=(
   $ContextPath=Last[$PackageStack];
   If[Length[$PackageStack]>1,$PackageStack=Drop[$PackageStack,-1]];
   $ContextPath);
-WithContext[{c__},body_]:=(
-  First[{BeginPackage[c];
-    Begin[First[{c}]];
-    body,
+WithContext[{`c__},`body_]:=(
+  First[{
+    BeginPackage[First[{`c}]];
+    Begin[First[{`c}]];
+!    Print[{c,Unevaluated$[body],body,$Context,$ContextPath}];
+    `body,
     End[];
     EndPackage[]}]);
+!WithContext[{c__},body_]:=With[{bs=ToString[Unevaluated$[body]]},Print[bs];WithContext[{c},bs]];
 SetAttributes[WithContext,{HoldRest,Constant}];
 
 SetAttributes[{Begin,End,BeginPackage,EndPackage,ToContext,Wrap},Constant];
@@ -235,7 +238,9 @@ If[PackagesDirectory=="",PackagesDirectory=GetEnv["SAD$PACKAGES"]];
 If[PackagesDirectory=="",PackagesDirectory=BuildInfo["Target:SAD_PKG_ROOT"]];
 If[PackagesDirectory=="",PackagesDirectory="/SAD/share/Packages/"];
 If[PackagesDirectory[-1]<=>"/",PackagesDirectory=PackagesDirectory//"/"];
+!Write[6,"PD ",PackagesDirectory];
 Get[PackagesDirectory//"functions.n"];
+!Write[6,"functions ",?For];
 Get[PackagesDirectory//"MessageName.n"];
 ($Line=`x_Real)^:=With[{`n=Max[0,`x]},
   Unprotect[$Line,Out];
@@ -485,11 +490,11 @@ Protect[TimeZoneOffset];
 
 SetHL[]:=Module[{o=$Messages},
   $Messages=0;
-  `$HaveLaTeX=Check[Module[{f=OpenRead["!whereis pdflatex"],cmd="pdflatex"},
-    If[({Read[f,{Word,Word}][[2]],Close[f]}[[1]]<=>EndOfFile
+  `$HaveLaTeX=Check[Module[{f=OpenRead["!which pdflatex"],cmd="pdflatex"},
+    If[({Read[f,Word],Close[f]}[[1]]<=>EndOfFile
       || FileQ[cmd=Environment["TLPATH"]//"/"//cmd]) &&
         (f=OpenRead["!whereis convert"];
-          {Read[f,{Word,Word}][[2]],Close[f]}[[1]]<=>EndOfFile),
+          {Read[f,Word],Close[f]}[[1]]<=>EndOfFile),
       cmd,"",""]],""];
   $Messages=o];
 SetHL[];
@@ -655,9 +660,11 @@ AutoLoad[help,HELP,Help,PackagesDirectory//"help.n"];
 AutoLoad[Help$Messages,PackagesDirectory//"HelpMessages.n"];
 AutoLoad[TableForm,PackagesDirectory//"tableform.n"];
 AutoLoad[LinearSolve,Inverse,SingularValues,
-  MatrixBalance,LinearSolveComplex1,LinearSolveComplex2,
+  MatrixBalance,LinearSolveComplex1,LinearSolveComplex2,EigenDecomp,PowerMatrix,
+  SymplecticPower,
   PackagesDirectory//"Matrix.n"];
 AutoLoad[Emittance,SynchroBetaEmittance,SymplecticJ,SymplecticInverse,
+  Symplectize,
   TouschekLifetime,TouschekF,
   BeamstrahlungUpsilon,BeamstrahlungNGamma,BeamstrahlungDeltaGamma,
   BeamstrahlungU0,BeamstrahlungU1,
@@ -673,7 +680,7 @@ AutoLoad[Amoebar,Amoeba,DownhillSimplex,Simplex,CalculateMatching,
 AutoLoad[Monitor,Steer,
   ReadMonitorData,ReadSteerData,WriteMonitorData,WriteSteerData,
   PackagesDirectory//"correction.n"];
-AutoLoad[BeamLine,PrintBeamLine,WriteBeamLine,
+AutoLoad[BeamLine,BeamLine2Use,WriteBeamLine,WriteBeamLine1,PrintBeamLine,Fill$String,Remove$Paren,
   PackagesDirectory//"beamline.n"];
 AutoLoad[SetCoupledElements,CouplingMatrix,`CoupledKeys,
   PackagesDirectory//"Couple.n"];
@@ -692,7 +699,7 @@ AutoLoad[Library,PackagesDirectory//"Library.n"];
 AutoLoad[CANVASDRAW,PackagesDirectory//"CANVASDRAW.n"];
 AutoLoad[NISTACK$OBJ,NISTACK$FIXSEED,PackagesDirectory//"NISTACK.n"];
 AutoLoad[LifeTrack,PackagesDirectory//"LifeTrack.n"];
-AutoLoad[CSR,CSRStability,PackagesDirectory//"CSR.n"];
+AutoLoad[CSR,CSRStability,Convpym,PackagesDirectory//"CSR.n"];
 AutoLoad[WAKECOMMAND,PackagesDirectory//"WAKECOMMAND.n"];
 AutoLoad[LaTeX,PackagesDirectory//"latex.n"];
 AutoLoad[BBBrem,PackagesDirectory//"bbbrem.n"];

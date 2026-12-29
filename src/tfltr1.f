@@ -1,6 +1,7 @@
       subroutine tfltr1(twissm,twisss,x,
      1                  mx,my,omegas,
      1                  coss,sins,cosphi,sinphi,ns, lfno)
+      use gettr
       use ffs
       use ffs_pointer
       use tffitcode

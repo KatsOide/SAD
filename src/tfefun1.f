@@ -1,8 +1,7 @@
-      recursive function tfefun1(isp1,id0,ref,irtc)
-     $     result(kx)
+      recursive function tfefun1(isp1,id0,ref,irtc) result(kx)
       use tftr
       use tflinepcom
-      use temw, only:tfnormalcoord,tfinitemip
+      use temw, only:tfnormalcoord,tfinitemip,ritmtwiss
       use ffsa,only:tfffs,kxffs
       use beamline,only:tfbeamlinename,tfexpandbeamline,tfextractbeamline,tfsetelement
       implicit none
@@ -10,8 +9,7 @@
       type (sad_dlist), pointer :: kli
       type (sad_rlist), pointer :: klx
       integer*8 ka
-      integer*4 isp1,id,irtc,na,i,ispi,m,j,narg,id0,
-     $     itfmessage,l
+      integer*4 isp1,id,irtc,na,i,ispi,m,j,narg,id0,itfmessage,l
       real*8 rgetgl1
       logical*4 ref
       irtc=-1
@@ -22,7 +20,7 @@
       na=ilist(1,ka)
       do i=1,min(na,isp-isp1)
         ispi=isp1+i
-        if(ilist(1,ka+i) .ne. 0)then
+        if(ilist(1,ka+i) /= 0)then
           if(tflistq(ktastk(ispi),kli))then
             kispi=dtastk(ispi)
             m=kli%nl
@@ -31,7 +29,7 @@
             do j=1,m
               dtastk(ispi)=kli%dbody(j)
               kxj=tfefun1(isp1,id0,ref,irtc)
-              if(irtc .ne. 0)then
+              if(irtc /= 0)then
                 do l=j,m
                   klx%rbody(l)=0.d0
                 enddo
@@ -44,18 +42,21 @@
           endif
         endif
       enddo
+c      write(*,*)'tfefun1 ',id0,id
 c-------next 4 lines were modified by Kikuchi---------------
       go to (5010,5020,5030,5040,5050,5060,5070,5080,5090,5100,
      $       5110,5120,5130,5140,5150,5160,5170,5180,5190,5200,
      $       5210,5220,5230,5240,5250,5260,5270,5280,5290,5300,
      $       5310,5320,5330,5340,5350,5360,5370,5380,5390,5400,
-     $       5410,5420,5430,5440,5450,5460,5470,5480,5490,5500
+     $       5410,5420,5430,5440,5450,5460,5470,5480,5490,5500,
+     $       5510
      $     ),id
 c            ELEM TWIS LINE CalE TraP CalO DyAp RspM Mast FLAG
 c            Mcad exDA InDA MAP  FFS  RadF RadS Flag ExBL BLNm
 c            SetE TKey NCD6 Tcl  FFSH ExpB GetM ClTr LiTr RGBC
 c            CPro TcA1 CaSy TkOA CaSD TcSR LifT SyBE CSRI CSRM
 c            CSRC CSRT CSRH CSOS CSOM AliP BBBR MapP UnMP CFFS
+c            GTTW
       write(*,*)
      $'Wrong implementation of function (tfefun1).  ID = ',id0
       return
@@ -166,5 +167,7 @@ c-------Kikuchi addition end-----
       return
  5500 kx=kxffs
       irtc=0
+      return
+ 5510 kx=ritmtwiss(isp1,irtc)
       return
       end

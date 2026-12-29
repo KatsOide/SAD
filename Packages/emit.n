@@ -103,7 +103,9 @@ SymplecticJ[n_]:=(SymplecticJ[n]=Module[{m=Table[0,{n},{n}],i},
 SymplecticInverse[m_]:=
   -SymplecticJ[Length[m]].Transpose[m].SymplecticJ[Length[m]];
 
-Protect[Emittance,SynchroBetaEmittance,SymplecticInverse];
+Symplectize[m_]:=(3m-(m.SymplecticInverse[m].m))/2;
+
+Protect[Emittance,SynchroBetaEmittance,SymplecticInverse,Symplectize];
 
 Touschek=Class[{},{},{id,sp,spz,spxz,spyz,zl,
   dpmin,dpmax,

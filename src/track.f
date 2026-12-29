@@ -127,6 +127,7 @@ c      use tfcsi, only:ipoint,lrecl,lfni
       selfcod=.false.
       orbitcal=.true.
       calopt=.true.
+      bbopt=.false.
       dp0   =0.d0
       dptaper=0.d0
       call initialize_tampl()

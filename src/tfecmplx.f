@@ -163,12 +163,6 @@ c      write(*,*)'with ',iopc1
               klr%rbody(1:m2)=klr2%rbody(1:m2)+v1
             case (mtftimes)
               klr%rbody(1:m2)=klr2%rbody(1:m2)*v1
-c              nseg=(m2-1)/lseg+1
-c              do i=0,nseg-1
-c                klr%rbody(i*lseg+1:min((i+1)*lseg,m2))=
-c     $               kl2%rbody(i*lseg+1:min((i+1)*lseg,m2))*v1
-c              enddo
-c              write(*,*)'tfecmplx-rl*2 '
             case (mtfrevpower)
               ir=int8(v1)
               if(dble(ir) == v1)then
@@ -277,7 +271,7 @@ c     $             klr2%rbody(1:m2)**v1,dble(ir) == v1)
                 do i=1,m2
                   k2i=kl2%dbody(i)
                   if(tfnumberq(k2i,cx2))then
-                    cx=cx2**cx1
+                    cx=cx2**c1
                     klx%dbody(i)=kxcalocc(0,cx,d)
                   else
                     klx%dbody(i)=tfecmplx1(k1,k2i,iopc1,c,d)

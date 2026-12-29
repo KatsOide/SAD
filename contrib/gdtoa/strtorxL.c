@@ -47,52 +47,47 @@ THIS SOFTWARE.
 #define _2 0
 #endif
 
- void
-#ifdef KR_headers
-ULtoxL(L, bits, exp, k) ULong *L; ULong *bits; Long exp; int k;
-#else
-ULtoxL(ULong *L, ULong *bits, Long exp, int k)
-#endif
+extern uint32_t NanDflt_xL_D2A[3];
+
+void ULtoxL(uint32_t *L, uint32_t *bits, int32_t exp, int k)
 {
-	switch(k & STRTOG_Retmask) {
-	  case STRTOG_NoNumber:
-	  case STRTOG_Zero:
+	switch (k & STRTOG_Retmask) {
+	case STRTOG_NoNumber:
+	case STRTOG_Zero:
 		L[0] = L[1] = L[2] = 0;
 		break;
 
-	  case STRTOG_Normal:
-	  case STRTOG_Denormal:
-	  case STRTOG_NaNbits:
+	case STRTOG_Normal:
+	case STRTOG_Denormal:
+	case STRTOG_NaNbits:
 		L[_0] = (exp + 0x3fff + 63) << 16;
 		L[_1] = bits[1];
 		L[_2] = bits[0];
 		break;
 
-	  case STRTOG_Infinite:
-		L[_0] = 0x7fff << 16;
-		L[_1] = L[_2] = 0;
+	case STRTOG_Infinite:
+		L[_0] = 0x7fff0000;
+		L[_1] = 0x80000000;
+		L[_2] = 0;
 		break;
 
-	  case STRTOG_NaN:
-		L[0] = ld_QNAN0;
-		L[1] = ld_QNAN1;
-		L[2] = ld_QNAN2;
-	  }
+	case STRTOG_NaN:
+		L[_0] = NanDflt_xL_D2A[2];
+		L[_1] = NanDflt_xL_D2A[1];
+		L[_2] = NanDflt_xL_D2A[0];
+	}
 	if (k & STRTOG_Neg)
 		L[_0] |= 0x80000000L;
-	}
+}
 
- int
-#ifdef KR_headers
-strtorxL(s, sp, rounding, L) CONST char *s; char **sp; int rounding; void *L;
-#else
-strtorxL(CONST char *s, char **sp, int rounding, void *L)
-#endif
+int strtorxL(const char *s, char **sp, int rounding, void *L)
 {
-	static FPI fpi0 = { 64, 1-16383-64+1, 32766 - 16383 - 64 + 1, 1, SI };
+	static FPI fpi0 =
+	    { 64, 1 - 16383 - 64 + 1, 32766 - 16383 - 64 + 1, 1, SI,
+      0 /*unused */  };
 	FPI *fpi, fpi1;
-	ULong bits[2];
-	Long exp;
+	uint32_t bits[2];
+	int32_t exp;
 	int k;
 
 	fpi = &fpi0;
@@ -100,8 +95,8 @@ strtorxL(CONST char *s, char **sp, int rounding, void *L)
 		fpi1 = fpi0;
 		fpi1.rounding = rounding;
 		fpi = &fpi1;
-		}
-	k = strtodg(s, sp, fpi, &exp, bits);
-	ULtoxL((ULong*)L, bits, exp, k);
-	return k;
 	}
+	k = strtodg(s, sp, fpi, &exp, bits);
+	ULtoxL((uint32_t *) L, bits, exp, k);
+	return k;
+}

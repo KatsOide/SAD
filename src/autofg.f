@@ -534,8 +534,10 @@ c
       implicit none
       real*8 ,intent(in):: x
       integer*4 ic,i,l
-      character*32 autos
+      character*(len(s1)) autos
+c      write(*,'(a,i5,1pg15.7)')'autos1-0 ',len(s1),x
       s1=autos(x)
+c      write(*,'(a,a)')'autos1-1 ',s1
       l=len_trim(s1)
       ic=index(s1(1:l),':')
       if(ic <= 0)then

@@ -1,3 +1,27 @@
+This version has been modified by H. Peter Anvin <hpa@zytor.com> to
+remove support for very obsolete systems.
+
+The originally imported version of gdtoa.tgz had no version number,
+but the newest timestamp was 2023-12-09.
+
+The code now makes the following assumptions:
+
+1. C90 standard features: void, void *, const, prototypes, 64-bit
+   integers.
+
+2. <inttypes.h> is available and includes at least int64_t, uint64_t,
+   int32_t, uint32_t, and uint16_t.  If somehow your compiler lacks
+   <inttypes.h>, you can use the file "inttypes.h0" in its stead.
+
+3. "double" is IEEE binary 64-bit arithmetic with the same byte order
+   as integers; support for VAX, IBM, and Cray proprietary formats has
+   been removed.
+
+I claim no copyright on these changes, as they are simply
+transformative, not creative.
+
+	**** **** **** ****
+
 This directory contains source for a library of binary -> decimal
 and decimal -> binary conversion routines, for single-, double-,
 and extended-precision IEEE binary floating-point arithmetic, and
@@ -30,9 +54,9 @@ arithmetic.
 
 The core conversion routines are strtodg for decimal -> binary conversions
 and gdtoa for binary -> decimal conversions.  These routines operate
-on arrays of unsigned 32-bit integers of type ULong, a signed 32-bit
-exponent of type Long, and arithmetic characteristics described in
-struct FPI; FPI, Long, and ULong are defined in gdtoa.h.  File arith.h
+on arrays of unsigned 32-bit integers of type uint32_t, a signed 32-bit
+exponent of type int32_t, and arithmetic characteristics described in
+struct FPI; FPI is defined in gdtoa.h.  File arith.h
 is supposed to provide #defines that cause gdtoa.h to define its
 types correctly.  File arithchk.c is source for a program that
 generates a suitable arith.h on all systems where I've been able to
@@ -104,7 +128,7 @@ to the final two argument for the strtoI... (interval) functions,
 and to the final argument for the others (strtop... and strtor...).
 Where possible, these arguments have "natural" return types (double*
 or float*), to permit at least some type checking.  In reality, they
-are viewed as arrays of ULong (or, for the "x" functions, UShort)
+are viewed as arrays of uint32_t (or, for the "x" functions, uint16_t)
 values. On systems where long double is the appropriate type, one can
 pass long double* final argument(s) to these routines.  The int value
 that these routines return is the return value from the call they make
@@ -152,12 +176,14 @@ suffer double rounding due to use of extended-precision registers.
 For some conversions this variant of strtod is less efficient than the
 one in strtod.c when the latter is run with 53-bit rounding precision.
 
-The values that the strto* routines return for NaNs are determined by
-gd_qnan.h, which the makefile generates by running the program whose
-source is qnan.c.  Note that the rules for distinguishing signaling
-from quiet NaNs are system-dependent.  For cross-compilation, you need
-to determine arith.h and gd_qnan.h suitably, e.g., using the
-arithmetic of the target machine.
+When float or double are involved, the values that the strto* routines
+return for NaNs are determined by gd_qnan.h, which the makefile
+generates by running the program whose source is qnan.c.  For other
+types, default NaN values are specified in g__fmt.c and may need
+adjusting.  Note that the rules for distinguishing signaling from
+quiet NaNs are system-dependent.  For cross-compilation, you need to
+determine arith.h and gd_qnan.h suitably, e.g., using the arithmetic
+of the target machine.
 
 C99's hexadecimal floating-point constants are recognized by the
 strto* routines (but this feature has not yet been heavily tested).
@@ -172,10 +198,11 @@ hexadecimal digits, it is taken for the fraction bits of the resulting
 NaN; if there are two or more strings of hexadecimal digits, each
 string is assigned to the next available sequence of 32-bit words of
 fractions bits (starting with the most significant), right-aligned in
-each sequence.
+each sequence.  Strings of hexadecimal digits may be preceded by "0x"
+or "0X".
 
-For binary -> decimal conversions, I've provided just one family
-of helper routines:
+For binary -> decimal conversions, I've provided a family of helper
+routines:
 
 	g_ffmt
 	g_dfmt
@@ -183,6 +210,12 @@ of helper routines:
 	g_xfmt
 	g_xLfmt
 	g_Qfmt
+	g_ffmt_p
+	g_dfmt_p
+	g_ddfmt_p
+	g_xfmt_p
+	g_xLfmt_p
+	g_Qfmt_p
 
 which do a "%g" style conversion either to a specified number of decimal
 places (if their ndig argument is positive), or to the shortest
@@ -195,7 +228,34 @@ style and conversions with direction of rounding specified (so that, if
 desired, the decimal value is either >= or <= the binary value).
 On IEEE-arithmetic systems that provide the C99 fegetround() function,
 if compiled with -DHonor_FLT_ROUNDS, these routines honor the current
-rounding mode.
+rounding mode.  For pedants, the ...fmt_p() routines are similar to the
+...fmt() routines, but have an additional final int argument, nik,
+that for conversions of Infinity or NaN, determines whether upper,
+lower, or mixed case is used, whether (...) is added to NaN values,
+and whether the sign of a NaN is reported or suppressed:
+
+	nik = ic + 6*(nb + 3*ns),
+
+where ic with 0 <= ic < 6 controls the rendering of Infinity and NaN:
+
+	0 ==> Infinity or NaN
+	1 ==> infinity or nan
+	2 ==> INFINITY or NAN
+	3 ==> Inf or NaN
+	4 ==> inf or nan
+	5 ==> INF or NAN
+
+nb with 0 <= nb < 3 determines whether NaN values are rendered
+as NaN(...):
+
+	0 ==> no
+	1 ==> yes
+	2 ==> no for default NaN values; yes otherwise
+
+ns = 0 or 1 determines whether the sign of NaN values reported:
+
+	0 ==> distinguish NaN and -NaN
+	1 ==> report both as NaN
 
 For an example of more general conversions based on dtoa(), see
 netlib's "printf.c from ampl/solvers".
@@ -228,17 +288,36 @@ to free the value s returned by dtoa or gdtoa.  It's OK to do so whether
 or not MULTIPLE_THREADS is #defined, and the helper g_*fmt routines
 listed above all do this indirectly (in gfmt_D2A(), which they all call).
 
-By default, there is a private pool of memory of length 2000 bytes
+When MULTIPLE_THREADS is #defined, source file misc.c provides
+	void set_max_gdtoa_threads(unsigned int n);
+and expects
+	unsigned int dtoa_get_threadno(void);
+to be available (possibly provided by
+	#define dtoa_get_threadno omp_get_thread_num
+if OpenMP is in use or by
+	#define dtoa_get_threadno pthread_self
+if Pthreads is in use), to return the current thread number.  If
+set_max_gdtoa_threads(n) was called and the current thread number is
+k with k < n, then calls on ACQUIRE_DTOA_LOCK(...)  and
+FREE_DTOA_LOCK(...)  are avoided; instead each thread with thread
+number < n has a separate copy of relevant data structures.  After
+set_max_gdtoa_threads(n), a call set_max_gdtoa_threads(m) with m <= n
+has has no effect, but a call with m > n is honored.  Such a call
+invokes REALLOC (assumed to be "realloc" if REALLOC is not #defined)
+to extend the size of the relevant array.
+
+By default, there is a private pool of memory of length 2304 bytes
 for intermediate quantities, and MALLOC (see gdtoaimp.h) is called only
-if the private pool does not suffice.   2000 is large enough that MALLOC
+if the private pool does not suffice.   2304 is large enough that MALLOC
 is called only under very unusual circumstances (decimal -> binary
 conversion of very long strings) for conversions to and from double
 precision.  For systems with preemptively scheduled multiple threads
 or for conversions to extended or quad, it may be appropriate to
-#define PRIVATE_MEM nnnn, where nnnn is a suitable value > 2000.
+#define PRIVATE_MEM nnnn, where nnnn is a suitable value > 2304.
 For extended and quad precisions, -DPRIVATE_MEM=20000 is probably
 plenty even for many digits at the ends of the exponent range.
-Use of the private pool avoids some overhead.
+Use of the private pool avoids some overhead.  When MULTIPLE_THREADS
+is #defined, only thread 0 uses PRIVATE_MEM.
 
 Directory test provides some test routines.  See its README.
 I've also tested this stuff (except double double conversions)
@@ -252,7 +331,7 @@ with Vern Paxson's testbase program: see
 
 Some system-dependent additions to CFLAGS in the makefile:
 
-	HU-UX: -Aa -Ae
+	HP-UX: -Aa -Ae
 	OSF (DEC Unix): -ieee_with_no_inexact
 	SunOS 4.1x: -DKR_headers -DBad_float_h
 
@@ -297,7 +376,7 @@ present conversion routines; for now, this README file must suffice.
 Meanwhile, if you wish to write helper functions for other kinds of
 IEEE-like arithmetic, some explanation of struct FPI and the bits
 array may be helpful.  Both gdtoa and strtodg operate on a bits array
-described by FPI *fpi.  The bits array is of type ULong, a 32-bit
+described by FPI *fpi.  The bits array is of type uint32_t, a 32-bit
 unsigned integer type.  Floating-point numbers have fpi->nbits bits,
 with the least significant 32 bits in bits[0], the next 32 bits in
 bits[1], etc.  These numbers are regarded as integers multiplied by
@@ -352,6 +431,13 @@ decimal points are assumed to be '.'.  With -DUSE_LOCALE, unless
 you also compile with -DNO_LOCALE_CACHE, the details about the
 current "decimal point" character string are cached and assumed not
 to change during the program's execution.
+
+On machines with a 64-bit long double and perhaps a 113-bit "quad"
+type, you can invoke "make Printf" to add Printf (and variants, such
+as Fprintf) to gdtoa.a.  These are analogs, declared in stdio1.h, of
+printf and fprintf, etc. in which %La, %Le, %Lf, and %Lg are for long
+double and (if appropriate) %Lqa, %Lqe, %Lqf, and %Lqg are for quad
+precision printing.
 
 Please send comments to	David M. Gay (dmg at acm dot org, with " at "
 changed at "@" and " dot " changed to ".").
