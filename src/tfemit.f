@@ -96,6 +96,7 @@ c        write(*,'(a,1p2g15.7,3i5)')'tfemit ',klr%rbody(1:2),is,ie,nlat
       if(nel == nlat)then
         cod=codin
         call temit(trans,cod,beam,btr,.not. trpt .and. mode .ge. 0,iae,codplt,param,stab,lno)
+c        write(*,*)'tfemit-temit ',stab,trpt,codplt,mode
       else
         call tffsbound1(is,ie-1,fbound)
         cod=codin
@@ -112,11 +113,13 @@ c        write(*,'(a,1p2g15.7,3i5)')'tfemit ',klr%rbody(1:2),is,ie,nlat
         call setiamat(iae%iamat,ris,codin,beam,dummy,trans,srot)
         param(iptwiss:iptwiss+ntwissfun-1)=tfetwiss(ris,codin,
      $       twiss(is,0,mfitdetr) .lt. 1.d0)
+        stab=.true.
       endif
       kx=kxadaloc(-1,merge(6,2+max(0,mode),mode == 3 .and. intra),
      $     klx)
       kaparam=ktfaddr(kxm2l(param,0,nparams,1,.false.))
       if(itgetfpe() .gt. 0)then
+c        write(*,*)'tfemit-fpe ',itgetfpe()
         stab=.false.
         call tclrfpe
       endif

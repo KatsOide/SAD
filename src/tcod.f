@@ -88,12 +88,12 @@ c     $       fndcod,vceff,wrfeff,trf0,vcacc,u0*pgev,cod(5)
       if(.not. rfsw)then
         codw=codw*0.01d0
       endif
-      if(bbopt)then
-        codw=codw*10.d0
-      endif
-      if(wspac)then
-        codw=codw*10.d0
-      endif
+c      if(bbopt)then
+c        codw=codw*30.d0
+c      endif
+c      if(wspac)then
+c        codw=codw*30.d0
+c      endif
       conv=conv0
       trw=codw(5)
       if(radcod .and. radtaper)then

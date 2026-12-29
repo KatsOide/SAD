@@ -150,6 +150,8 @@ c     $     tw(mfitax:mfitny)/[1d0,1d0,m_2pi,1d0,1d0,m_2pi]
           write(lfno,*)'???-Emittance[]-closed orbit not found.'
         endif
         codin=cod
+      else
+        fndcod=.true.
       endif
       irad=12
       if(.not. calem .and. econv)then
@@ -180,7 +182,7 @@ c          endif
           call tecalc(trans,cod,beam,beamn,beamp,
      $         emitn,emitp,btr,srot,srot1,
      $         rx,rd,sps,spm,params,ceig,dc,cd,stab,calem,lfno)
-c          write(*,'(a,l2,1p10g12.4)')'inical ',econv,rx(3:4,3:4),ceig(3:4)
+c          write(*,'(a,2l2,1p10g12.4)')'inical ',stab,econv,rx(3:4,3:4),ceig(3:4)
           inical=.false.
         endif
         if(pri)then
@@ -332,6 +334,7 @@ c      write(*,'(1p6g12.4)')transpose(r)
         bh=0.d0
       endif
       call setparams(params,cod)
+c      write(*,'(a,l2,1p6g15.7)')'tecalc ',fndcod,cd(4:6)
       stab=(abs(dble(cd(4))) < 1.d-6
      $     .and. abs(dble(cd(5))) < 1.d-6
      1     .and. abs(dble(cd(6))) < 1.d-6) .and. fndcod

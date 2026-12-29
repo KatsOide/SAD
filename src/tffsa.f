@@ -258,6 +258,7 @@ c        lfnm=merge(lfno,merge(0,lfno,igetgl('$LOG$') == 0),lfni /= 5)
           go to 2
         endif
         ftest=getva(exist) /= 0.d0
+c        write(*,*)'UNtiL-1 ',ftest,exist,levelr,nrpt(levelr),irptp(levelr)
         if(exist)then
           if(ftest)then
             levelr=levelr-1
