@@ -238,9 +238,9 @@ If[PackagesDirectory=="",PackagesDirectory=GetEnv["SAD$PACKAGES"]];
 If[PackagesDirectory=="",PackagesDirectory=BuildInfo["Target:SAD_PKG_ROOT"]];
 If[PackagesDirectory=="",PackagesDirectory="/SAD/share/Packages/"];
 If[PackagesDirectory[-1]<=>"/",PackagesDirectory=PackagesDirectory//"/"];
-Write[6,"PD ",PackagesDirectory];
+!Write[6,"PD ",PackagesDirectory];
 Get[PackagesDirectory//"functions.n"];
-Write[6,"functions ",?For];
+!Write[6,"functions ",?For];
 Get[PackagesDirectory//"MessageName.n"];
 ($Line=`x_Real)^:=With[{`n=Max[0,`x]},
   Unprotect[$Line,Out];
