@@ -200,6 +200,7 @@ c          endif
             go to 1010
           endif
           dir=direlc(l1)
+c          write(*,*)'qtwiss-ltyp ',ltyp,icBEAM
           select case (ltyp)
 
           case (icDRFT)

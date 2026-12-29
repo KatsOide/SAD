@@ -1,8 +1,8 @@
       module version
         character*19, parameter ::
 c                      /'1234567890123456789'/
-     $     versionid  = '1.5.2.2k64         ',
-     $     versiondate= '12/29/2026 12:00:00'
+     $     versionid  = '1.5.2.3k64         ',
+     $     versiondate= '12/30/2026 08:00:00'
 c
         character*25 builtdate
         character*30 startdat

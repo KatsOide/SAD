@@ -703,15 +703,18 @@ c     &     p_in(46) > 0..and.p_in(49) > 0..and.p_in(51) > 0.) then
       if(p_in(ky_R11_BEAM) > 0..and.p_in(ky_R22_BEAM) > 0..and.p_in(ky_R33_BEAM) > 0..and. 
      &     p_in(ky_R44_BEAM) > 0..and.p_in(ky_R55_BEAM) > 0..and.p_in(ky_R66_BEAM) > 0.) then
 !         write(*,*) 'Strong beam is constructed from envelope matrix'
-      call m_symmet_set_6d(p_in(ky_R11_BEAM),colb%Benv)
+        call m_symmet_set_6d(p_in(ky_R11_BEAM),colb%Benv)
       else
 !         write(*,*) 'Strong beam is constructed from twiss parameters'
 !      p_in(25)=<z pz>
 c         emiz=p_in(24)**2*p_in(27)**2-p_in(25)**2  <<< definition of AX seems strange (261115 K. Oide)
          emiz=p_in(ky_DP_BEAM)**2*p_in(ky_SIGZ_BEAM)**2/(1.d0+p_in(ky_AZ_BEAM)**2)
-         if(emiz.le.0.) then
-            write(*,'(a,1p4g15.7)')' bb.f : Error in emitance z calculation ',emiz,p_in(24),p_in(27),p_in(25)
-            stop
+         if(emiz <= 0.d0) then
+            write(*,'(a,1p4g15.7)')' bb.f : Error in emitance z calculation, EMITZ, DP, SIGMAZ, AZ: ',
+     $          emiz,p_in(ky_DP_BEAM),p_in(ky_SIGZ_BEAM),p_in(ky_AZ_BEAM)
+c Not to stop 30 Dec 2026, by K. Oide
+c            stop
+            return
          endif
          emiz=sqrt(emiz)
          bz=p_in(ky_SIGZ_BEAM)**2/emiz
